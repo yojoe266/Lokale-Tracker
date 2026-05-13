@@ -38,7 +38,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- **Expo Router on RN-Web 0.21 + React DOM 19**: `<Link asChild>` wrapping a `Pressable` that uses a `StyleSheet.create` style triggers `TypeError: Failed to set an indexed property [0] on 'CSSStyleDeclaration'` from the Pressable's slot prop merging. Workaround: use `useRouter().push(...)` from a Pressable's `onPress` handler instead of `Link asChild`. Native (iOS/Android) is unaffected, but the web preview will white-screen.
+- After code changes, the ErrorBoundary in the web preview can stay in its errored state across Fast Refresh. Restart the `artifacts/lokale: expo` workflow + load with a unique nonce query string (`/?n=xyz`) to verify a fix.
 
 ## Pointers
 

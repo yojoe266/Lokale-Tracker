@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Lokale"
+version = "1.0.0"
+id = "artifacts/lokale"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 19950
+
+[services.development]
+run = "pnpm --filter @workspace/lokale run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lokale", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/lokale", "run", "serve" ]
+
+[services.env]
+PORT = "19950"
+BASE_PATH = "/"
