@@ -1,22 +1,22 @@
-import { Outing, Preferences, Plan, Venue } from "../types";
+import type { Outing, Plan, Preferences, Venue } from "@workspace/api-zod";
 
+// Server-side mirror of the original client recommender. Inputs come from
+// stored preferences and a server-side venue search, so every device that
+// asks for the same (outing, round) pair sees the same plans.
 export function generatePlans(
-  outing: Outing,
+  outing: Pick<Outing, "id" | "timeSegment">,
   allPrefs: Preferences[],
   round: number,
   venues: Venue[],
 ): Plan[] {
-  // 1. Hard filters
   const vetoes = new Set(allPrefs.flatMap((p) => p.vetoIds));
 
   const dietaryRequirements = Array.from(
     new Set(allPrefs.flatMap((p) => p.dietary)),
   );
 
-  // Filter venues
   let eligibleVenues = venues.filter((v) => !vetoes.has(v.id));
 
-  // Time segment
   const isMorning = outing.timeSegment.startsWith("Morning");
   const isAfternoon = outing.timeSegment.startsWith("Afternoon");
   const isEvening = outing.timeSegment.startsWith("Evening");
@@ -28,22 +28,22 @@ export function generatePlans(
     return true;
   });
 
-  // Dietary — only require matches when the venue advertises any dietary tags
-  // at all. Missing data is permissive so we don't drop unlabeled options.
+  // Dietary — only require matches when the venue advertises any dietary
+  // tags. Missing data is permissive so we don't drop unlabeled options.
   if (dietaryRequirements.length > 0) {
     eligibleVenues = eligibleVenues.filter((v) => {
       if (v.type !== "food") return true;
       if (!v.dietary || v.dietary.length === 0) return true;
-      return dietaryRequirements.every((req) => v.dietary!.includes(req));
+      return dietaryRequirements.every((req) => v.dietary.includes(req));
     });
   }
 
-  // Price target (mode)
+  // Price target = mode of submitted budgets.
   const budgets = allPrefs.map((p) => p.budget);
   let targetPrice: 1 | 2 | 3 = 2;
   if (budgets.length > 0) {
     const counts = [0, 0, 0, 0];
-    budgets.forEach((b) => counts[b]++);
+    budgets.forEach((b) => counts[b]!++);
     targetPrice = counts.indexOf(Math.max(...counts)) as 1 | 2 | 3;
   }
 
@@ -51,41 +51,43 @@ export function generatePlans(
     (v) => Math.abs(v.priceLevel - targetPrice) <= 1,
   );
 
-  // Score by vibes
   const vibeCounts: Record<string, number> = {};
   allPrefs
     .flatMap((p) => p.vibes)
-    .forEach((v) => (vibeCounts[v] = (vibeCounts[v] || 0) + 1));
+    .forEach((v) => (vibeCounts[v] = (vibeCounts[v] ?? 0) + 1));
 
   const scoreVenue = (v: Venue) => {
     let score = 0;
     v.vibes.forEach((vibe) => {
-      if (vibeCounts[vibe]) score += vibeCounts[vibe];
+      if (vibeCounts[vibe]) score += vibeCounts[vibe]!;
     });
     return score;
   };
 
-  const scoredVenues = eligibleVenues.map((v) => ({ v, score: scoreVenue(v) }));
-  scoredVenues.sort((a, b) => b.score - a.score);
+  // Stable sort: highest score first, ties broken by venue id so the order
+  // is deterministic across repeated server-side runs.
+  const scoredVenues = eligibleVenues
+    .map((v) => ({ v, score: scoreVenue(v) }))
+    .sort((a, b) => (b.score - a.score) || a.v.id.localeCompare(b.v.id));
 
-  const attractions = scoredVenues.filter((x) => x.v.type === "attraction").map((x) => x.v);
-  const foods = scoredVenues.filter((x) => x.v.type === "food").map((x) => x.v);
+  const attractions = scoredVenues
+    .filter((x) => x.v.type === "attraction")
+    .map((x) => x.v);
+  const foods = scoredVenues
+    .filter((x) => x.v.type === "food")
+    .map((x) => x.v);
 
-  const plans: Plan[] = [];
   const desired = Math.min(3, attractions.length, foods.length);
-
+  const plans: Plan[] = [];
   for (let i = 0; i < desired; i++) {
-    const attraction = attractions[i];
-    const food = foods[i];
     plans.push({
-      id: `plan_${Date.now()}_${i}`,
+      id: `plan_${outing.id}_r${round}_${i}`,
       outingId: outing.id,
       generationRound: round,
-      attractionId: attraction.id,
-      foodId: food.id,
+      attractionId: attractions[i]!.id,
+      foodId: foods[i]!.id,
       accessibilityFlag: "confirmed",
     });
   }
-
   return plans;
 }

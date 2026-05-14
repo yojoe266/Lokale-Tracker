@@ -5,10 +5,16 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { Plan } from "./plan";
-import type { Venue } from "./venue";
 
+/**
+ * Idempotency token for the host's "generate plans" action. The client
+passes the round number it expects to create (the current
+`regenerationsUsed` value plus one). Server-side generation is
+deterministic for a given (outing, round) pair, so a retry with the
+same `expectedRound` is a no-op that returns the current state.
+
+ */
 export interface CreatePlanRoundRequest {
-  plans: Plan[];
-  venues: Venue[];
+  /** @minimum 1 */
+  expectedRound: number;
 }

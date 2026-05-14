@@ -20,6 +20,7 @@ import {
   UpsertPreferencesBody,
   SubmitSurveyBody,
 } from "@workspace/api-zod";
+import type { Outing } from "@workspace/api-zod";
 
 import {
   findOutingByCode,
@@ -27,6 +28,8 @@ import {
   getOutingState,
   newId,
 } from "../lib/outing-store";
+import { searchVenues } from "../lib/geoapify";
+import { generatePlans } from "../lib/recommend";
 
 const router: IRouter = Router();
 
@@ -319,40 +322,137 @@ router.post("/outings/:id/plans", async (req, res, next) => {
       res.status(400).json({ error: "invalid body" });
       return;
     }
-    const { plans, venues } = parsed.data;
+    const { expectedRound } = parsed.data;
+    // Orval emits the OpenAPI `integer` as `z.number().min(1)`, so tighten
+    // here: a fractional or non-finite round number would otherwise sail
+    // through and corrupt the regenerationsUsed counter.
+    if (!Number.isInteger(expectedRound)) {
+      res.status(400).json({ error: "expectedRound must be an integer" });
+      return;
+    }
     const actor = await requireActor(req, res, id, { requireHost: true });
     if (!actor) return;
 
+    // Read outing state + active prefs up front. The Geoapify search runs
+    // outside the transaction because it's a slow network hop; the row check
+    // inside the tx is what enforces that only one round actually lands.
+    const [outingRow] = await db
+      .select()
+      .from(outingsTable)
+      .where(eq(outingsTable.id, id))
+      .limit(1);
+    if (!outingRow) {
+      res.status(404).json({ error: "outing not found" });
+      return;
+    }
+
+    // Idempotent retry: the client already saw this round persisted, so the
+    // mutation was already applied. Return current state without re-running
+    // generation or hitting Geoapify again.
+    if (outingRow.regenerationsUsed >= expectedRound) {
+      await sendState(res, id);
+      return;
+    }
+    if (outingRow.regenerationsUsed + 1 !== expectedRound) {
+      res.status(409).json({
+        error: "stale expectedRound",
+        currentRound: outingRow.regenerationsUsed,
+      });
+      return;
+    }
+    if (outingRow.lat == null || outingRow.lng == null) {
+      res.status(400).json({ error: "outing has no resolved coordinates" });
+      return;
+    }
+
+    const activeParticipants = await db
+      .select({ id: participantsTable.id })
+      .from(participantsTable)
+      .where(
+        and(
+          eq(participantsTable.outingId, id),
+          eq(participantsTable.removed, false),
+        ),
+      );
+    const activeIds = new Set(activeParticipants.map((p) => p.id));
+    const allPrefs = await db
+      .select()
+      .from(preferencesTable)
+      .where(eq(preferencesTable.outingId, id));
+    const prefs = allPrefs
+      .filter((p) => activeIds.has(p.participantId))
+      .map((p) => ({
+        participantId: p.participantId,
+        budget: p.budget as 1 | 2 | 3,
+        vibes: p.vibes,
+        dietary: p.dietary,
+        accessibility: p.accessibility,
+        maxTravelMin: p.maxTravelMin,
+        vetoIds: p.vetoIds,
+        mustDoIds: p.mustDoIds,
+        editedAt: p.editedAt,
+      }));
+
+    const fsq = await searchVenues(outingRow.lat, outingRow.lng);
+    const venues = [...fsq.attractions, ...fsq.foods];
+    if (venues.length === 0) {
+      res.status(422).json({ error: "no venues found near this location" });
+      return;
+    }
+
+    const plans = generatePlans(
+      {
+        id: outingRow.id,
+        timeSegment: outingRow.timeSegment as Outing["timeSegment"],
+      },
+      prefs,
+      expectedRound,
+      venues,
+    );
+    if (plans.length === 0) {
+      res.status(422).json({ error: "no plans matched the group's filters" });
+      return;
+    }
+
     await db.transaction(async (tx) => {
-      // Bump the round counter and flip status to closed (voting), and cache
-      // the venues used by these plans so any device can render them later.
-      const [outingRow] = await tx
-        .select()
-        .from(outingsTable)
-        .where(eq(outingsTable.id, id))
-        .limit(1);
-      if (!outingRow) throw new Error("outing not found");
-      const nextRound = outingRow.regenerationsUsed + 1;
-      await tx
+      // Atomic compare-and-set: only one of N parallel host calls with the
+      // same expectedRound will see a non-empty `winner` here. The other
+      // callers' UPDATEs match zero rows because regenerations_used has
+      // already advanced, and they exit cleanly without re-inserting plans.
+      // The follow-up sendState() returns the now-current state so duplicate
+      // requests look like idempotent no-ops to the client.
+      const winner = await tx
         .update(outingsTable)
         .set({
-          regenerationsUsed: nextRound,
+          regenerationsUsed: expectedRound,
           status: "closed",
           venuesJson: venues,
         })
-        .where(eq(outingsTable.id, id));
-      if (plans.length > 0) {
-        await tx.insert(plansTable).values(
+        .where(
+          and(
+            eq(outingsTable.id, id),
+            eq(outingsTable.regenerationsUsed, expectedRound - 1),
+          ),
+        )
+        .returning({ id: outingsTable.id });
+      if (winner.length === 0) return;
+
+      // onConflictDoNothing belt-and-braces: the CAS above is the real
+      // guard, but if a leftover row from a partial commit ever existed,
+      // the deterministic ids would otherwise abort the whole tx.
+      await tx
+        .insert(plansTable)
+        .values(
           plans.map((p) => ({
             id: p.id,
             outingId: id,
-            generationRound: nextRound,
+            generationRound: expectedRound,
             attractionId: p.attractionId,
             foodId: p.foodId,
             accessibilityFlag: p.accessibilityFlag,
           })),
-        );
-      }
+        )
+        .onConflictDoNothing({ target: plansTable.id });
     });
 
     await sendState(res, id);

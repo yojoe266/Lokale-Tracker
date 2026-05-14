@@ -76,12 +76,6 @@ interface CreateOutingInput {
   hostDisplayName: string;
 }
 
-interface GenerateResult {
-  outingId: string;
-  venues: Venue[];
-  plans: Plan[];
-}
-
 export type JoinResult =
   | { ok: true; outingId: string; participantId: string }
   | { ok: false; reason: "not_found" | "removed" };
@@ -104,7 +98,7 @@ interface OutingsContextValue {
   joinOutingByCode: (code: string, displayName: string) => Promise<JoinResult>;
   submitPreferences: (prefs: Preferences & { outingId: string }) => Promise<void>;
   removeParticipant: (outingId: string, participantId: string) => Promise<void>;
-  applyGenerateResult: (result: GenerateResult) => Promise<void>;
+  generatePlans: (outingId: string) => Promise<void>;
   submitVote: (outingId: string, vote: Vote) => Promise<void>;
   submitReaction: (outingId: string, reaction: Reaction) => Promise<void>;
   submitSurvey: (survey: SurveyResponse) => Promise<void>;
@@ -390,18 +384,25 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     [setOutingCache, getHostId],
   );
 
-  const applyGenerateResult = useCallback(
-    async ({ outingId, venues, plans }: GenerateResult) => {
-      const hostId = getHostId(outingId);
+  const generatePlans = useCallback(
+    async (outingId: string) => {
+      const cached = queryClient.getQueryData<OutingState>(
+        getGetOutingQueryKey(outingId),
+      );
+      const hostId = cached?.outing.hostId;
       if (!hostId) throw new Error("outing not loaded");
+      // Pass the round we expect to create as an idempotency token. If the
+      // server has already advanced past it (e.g. a retry of a successful
+      // call), it returns current state instead of generating again.
+      const expectedRound = (cached?.outing.regenerationsUsed ?? 0) + 1;
       const state = await apiCreatePlanRound(
         outingId,
-        { venues, plans },
+        { expectedRound },
         { actor: hostId },
       );
       setOutingCache(outingId, state);
     },
-    [setOutingCache, getHostId],
+    [setOutingCache, queryClient],
   );
 
   const submitVote = useCallback(
@@ -449,7 +450,7 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     joinOutingByCode,
     submitPreferences,
     removeParticipant,
-    applyGenerateResult,
+    generatePlans,
     submitVote,
     submitReaction,
     submitSurvey,

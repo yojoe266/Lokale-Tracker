@@ -744,42 +744,13 @@ export const CreatePlanRoundQueryParams = zod.object({
     .describe("Participant id of the caller; must be the host of this outing."),
 });
 
-export const CreatePlanRoundBody = zod.object({
-  plans: zod.array(
-    zod.object({
-      id: zod.string(),
-      outingId: zod.string(),
-      generationRound: zod.number(),
-      attractionId: zod.string(),
-      foodId: zod.string(),
-      accessibilityFlag: zod.enum(["confirmed", "unconfirmed"]),
-    }),
-  ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
-    }),
-  ),
-});
+export const CreatePlanRoundBody = zod
+  .object({
+    expectedRound: zod.number().min(1),
+  })
+  .describe(
+    'Idempotency token for the host\'s \"generate plans\" action. The client\npasses the round number it expects to create (the current\n`regenerationsUsed` value plus one). Server-side generation is\ndeterministic for a given (outing, round) pair, so a retry with the\nsame `expectedRound` is a no-op that returns the current state.\n',
+  );
 
 export const CreatePlanRoundResponse = zod.object({
   outing: zod.object({

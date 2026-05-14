@@ -11,7 +11,7 @@ tags:
   - name: health
     description: Health operations
   - name: places
-    description: Foursquare-backed venue lookup
+    description: Geoapify-backed venue lookup
   - name: outings
     description: Shared outing state
 paths:
@@ -576,11 +576,14 @@ components:
       required: [reason]
     CreatePlanRoundRequest:
       type: object
+      description: |
+        Idempotency token for the host's "generate plans" action. The client
+        passes the round number it expects to create (the current
+        `regenerationsUsed` value plus one). Server-side generation is
+        deterministic for a given (outing, round) pair, so a retry with the
+        same `expectedRound` is a no-op that returns the current state.
       properties:
-        plans:
-          type: array
-          items: { $ref: "#/components/schemas/Plan" }
-        venues:
-          type: array
-          items: { $ref: "#/components/schemas/Venue" }
-      required: [plans, venues]
+        expectedRound:
+          type: integer
+          minimum: 1
+      required: [expectedRound]

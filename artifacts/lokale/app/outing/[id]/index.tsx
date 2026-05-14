@@ -6,12 +6,9 @@ import { Feather } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 
-import { searchVenues } from '@workspace/api-client-react';
-
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { useRedirectIfRemoved } from '@/hooks/useRedirectIfRemoved';
-import { generatePlans } from '@/lib/recommend';
 import { Fonts } from '@/lib/theme';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -22,7 +19,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function OutingDashboardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { outings, participants, preferences, activeParticipantId, applyGenerateResult, revealResults, removeParticipant } = useOutings();
+  const { outings, participants, preferences, activeParticipantId, generatePlans, revealResults, removeParticipant } = useOutings();
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
@@ -66,33 +63,23 @@ export default function OutingDashboardScreen() {
     setGenerating(true);
     setGenerateError(null);
     try {
-      const segment = outing.timeSegment.startsWith('Morning')
-        ? 'Morning'
-        : outing.timeSegment.startsWith('Afternoon')
-          ? 'Afternoon'
-          : 'Evening';
-      const result = await searchVenues({
-        lat: outing.coord.lat,
-        lng: outing.coord.lng,
-        timeSegment: segment,
-      });
-      const venues = [...result.attractions, ...result.foods];
-      if (venues.length === 0) {
-        setGenerateError("We couldn't find venues near this location. Try a different spot.");
-        setGenerating(false);
-        return;
-      }
-      const outingPrefs = preferences.filter(p => outingParticipants.some(op => op.id === p.participantId));
-      const newPlans = generatePlans(outing, outingPrefs, outing.regenerationsUsed + 1, venues);
-      if (newPlans.length === 0) {
-        setGenerateError("No plans matched everyone's filters. Loosen preferences and try again.");
-        setGenerating(false);
-        return;
-      }
-      await applyGenerateResult({ outingId: outing.id, venues, plans: newPlans });
+      // The server fetches venues, runs the recommender, and persists the
+      // round in one shot — every device sees the same result. We only fire
+      // the mutation and route on success.
+      await generatePlans(outing.id);
       router.push(`/outing/${id}/plans`);
     } catch (err) {
-      setGenerateError("Couldn't reach the venue search. Check your connection and try again.");
+      const status = (err && typeof err === 'object' && 'status' in err)
+        ? (err as { status?: number }).status
+        : undefined;
+      if (status === 422) {
+        setGenerateError("No plans matched everyone's filters near this location. Try loosening preferences.");
+      } else if (status === 409) {
+        // Another device already generated this round; the polling refresh
+        // will pull it in shortly. Skip the error banner.
+      } else {
+        setGenerateError("Couldn't generate plans. Check your connection and try again.");
+      }
     } finally {
       setGenerating(false);
     }
