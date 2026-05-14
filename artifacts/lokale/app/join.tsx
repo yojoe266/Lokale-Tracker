@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { Logo } from '@/components/Logo';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
@@ -53,6 +54,9 @@ export default function JoinScreen() {
         }}
         bottomOffset={100}
       >
+        <View style={{ marginBottom: 16 }}>
+          <Logo height={32} />
+        </View>
         <Text style={[styles.title, { color: colors.foreground }]}>Join an outing</Text>
         <Text style={[styles.subtitle, { color: colors.textBody }]}>
           Ask the host for the room code, then enter it below.
