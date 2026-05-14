@@ -26,6 +26,7 @@ export interface Participant {
   displayName: string;
   isHost: boolean;
   withdrew: boolean;
+  removed?: boolean;
   outingId: string;
 }
 

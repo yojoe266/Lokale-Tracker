@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform, ScrollView, Alert } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import { searchVenues } from '@workspace/api-client-react';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { useRedirectIfRemoved } from '@/hooks/useRedirectIfRemoved';
 import { generatePlans } from '@/lib/recommend';
 import { Fonts } from '@/lib/theme';
 
@@ -21,7 +22,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function OutingDashboardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { outings, participants, preferences, activeParticipantId, applyGenerateResult, revealResults } = useOutings();
+  const { outings, participants, preferences, activeParticipantId, applyGenerateResult, revealResults, removeParticipant } = useOutings();
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
@@ -29,10 +30,12 @@ export default function OutingDashboardScreen() {
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
 
+  useRedirectIfRemoved(id);
+
   const outing = outings.find(o => o.id === id);
   const isHost = outing?.hostId === activeParticipantId;
   const activeParticipant = participants.find(p => p.id === activeParticipantId);
-  const outingParticipants = participants.filter(p => p.outingId === id);
+  const outingParticipants = participants.filter(p => p.outingId === id && !p.removed);
 
   if (!outing) {
     return (
@@ -101,6 +104,35 @@ export default function OutingDashboardScreen() {
     }
     revealResults(outing.id);
     router.push(`/outing/${id}/results`);
+  };
+
+  const confirmRemove = (participantId: string, displayName: string) => {
+    const doRemove = () => {
+      removeParticipant(participantId);
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      if (participantId === activeParticipantId) {
+        router.replace('/');
+      }
+    };
+    if (Platform.OS === 'web') {
+      // Use the browser confirm — Alert.alert on web only shows the title
+      // without action buttons, so this is the reliable parity path.
+      const ok = typeof window !== 'undefined' && window.confirm(
+        `Remove ${displayName} from this outing? Their preferences will be excluded from plan generation.`
+      );
+      if (ok) doRemove();
+      return;
+    }
+    Alert.alert(
+      `Remove ${displayName}?`,
+      'They will be excluded from the participant list and plan generation.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: doRemove },
+      ],
+    );
   };
 
   const prefsSubmittedCount = preferences.filter(p => outingParticipants.some(op => op.id === p.participantId)).length;
@@ -185,11 +217,23 @@ export default function OutingDashboardScreen() {
                     {p.displayName} {p.isHost && "(host)"}
                   </Text>
                 </View>
-                {hasPref ? (
-                  <Feather name="check-circle" size={20} color={colors.secondary} />
-                ) : (
-                  <Feather name="clock" size={20} color={colors.textMuted} />
-                )}
+                <View style={styles.participantActions}>
+                  {hasPref ? (
+                    <Feather name="check-circle" size={20} color={colors.secondary} />
+                  ) : (
+                    <Feather name="clock" size={20} color={colors.textMuted} />
+                  )}
+                  {isHost && !p.isHost && outing.status === 'open' && (
+                    <Pressable
+                      onPress={() => confirmRemove(p.id, p.displayName)}
+                      hitSlop={8}
+                      accessibilityLabel={`Remove ${p.displayName} from outing`}
+                      style={styles.kebabBtn}
+                    >
+                      <Feather name="more-vertical" size={18} color={colors.textMuted} />
+                    </Pressable>
+                  )}
+                </View>
               </View>
             );
           })}
@@ -338,6 +382,15 @@ const styles = StyleSheet.create({
   participantName: {
     fontSize: 16,
     fontWeight: '500',
+  },
+  participantActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  kebabBtn: {
+    padding: 4,
+    marginLeft: 4,
   },
   codeCard: {
     padding: 16,

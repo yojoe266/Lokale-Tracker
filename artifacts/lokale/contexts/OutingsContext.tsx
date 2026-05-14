@@ -32,7 +32,7 @@ interface GenerateResult {
 
 export type JoinResult =
   | { ok: true; outingId: string; participantId: string }
-  | { ok: false; reason: "not_found" };
+  | { ok: false; reason: "not_found" | "removed" };
 
 interface OutingsContextValue extends OutingsState {
   isLoaded: boolean;
@@ -41,6 +41,7 @@ interface OutingsContextValue extends OutingsState {
   joinOutingByCode: (code: string, displayName: string) => JoinResult;
   submitPreferences: (prefs: Preferences) => void;
   withdrawParticipant: (id: string) => void;
+  removeParticipant: (id: string) => void;
   applyGenerateResult: (result: GenerateResult) => void;
   submitVote: (vote: Vote) => void;
   submitReaction: (reaction: Reaction) => void;
@@ -148,6 +149,11 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     const existing = state.participants.find(
       (p) => p.outingId === outing.id && !p.isHost,
     );
+    // A participant the host has kicked must not be able to silently rejoin
+    // by re-entering the room code on this device.
+    if (existing?.removed) {
+      return { ok: false, reason: "removed" };
+    }
     if (existing) {
       const trimmed = displayName.trim();
       mutate((prev) => ({
@@ -193,6 +199,20 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
       participants: prev.participants.map((p) =>
         p.id === id ? { ...p, withdrew: true } : p,
       ),
+    }));
+  };
+
+  // Host-initiated removal. Distinct from `withdrew` so we can tell them apart
+  // in any future audit UI; both should be treated as "no longer in the group"
+  // for the purposes of lists, counts, and plan generation.
+  const removeParticipant = (id: string) => {
+    mutate((prev) => ({
+      ...prev,
+      participants: prev.participants.map((p) =>
+        p.id === id ? { ...p, removed: true } : p,
+      ),
+      activeParticipantId:
+        prev.activeParticipantId === id ? null : prev.activeParticipantId,
     }));
   };
 
@@ -261,6 +281,7 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
         joinOutingByCode,
         submitPreferences,
         withdrawParticipant,
+        removeParticipant,
         applyGenerateResult,
         revealResults,
         submitVote,

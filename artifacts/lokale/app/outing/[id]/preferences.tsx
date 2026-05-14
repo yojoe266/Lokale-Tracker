@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { useRedirectIfRemoved } from '@/hooks/useRedirectIfRemoved';
 import { Fonts } from '@/lib/theme';
 
 const BUDGET_OPTIONS = [1, 2, 3] as const;
@@ -20,6 +21,8 @@ export default function PreferencesScreen() {
   const { outings, preferences, activeParticipantId, submitPreferences } = useOutings();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+
+  useRedirectIfRemoved(id);
 
   const outing = outings.find(o => o.id === id);
   const existingPref = preferences.find(p => p.participantId === activeParticipantId);

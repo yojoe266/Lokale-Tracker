@@ -28,7 +28,11 @@ export default function JoinScreen() {
     setError(null);
     const result = joinOutingByCode(code, displayName);
     if (!result.ok) {
-      setError("We couldn't find an outing with that code. Double-check it and try again.");
+      setError(
+        result.reason === "removed"
+          ? "The host removed you from this outing. Reach out to them if you think this was a mistake."
+          : "We couldn't find an outing with that code. Double-check it and try again.",
+      );
       setSubmitting(false);
       return;
     }

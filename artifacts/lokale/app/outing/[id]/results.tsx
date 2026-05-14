@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { useRedirectIfRemoved } from '@/hooks/useRedirectIfRemoved';
 import { Fonts } from '@/lib/theme';
 import { SurveyResponse } from '@/types';
 
@@ -17,10 +18,12 @@ export default function ResultsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
+  useRedirectIfRemoved(id);
+
   const outing = outings.find(o => o.id === id);
   const outingPlans = plans.filter(p => p.outingId === id && p.generationRound === outing?.regenerationsUsed);
   const outingVotes = votes.filter(v => outingPlans.some(p => p.id === v.planId));
-  const outingParticipants = participants.filter(p => p.outingId === id);
+  const outingParticipants = participants.filter(p => p.outingId === id && !p.removed);
 
   const existingSurvey = surveys.find(s => s.outingId === id && s.participantId === activeParticipantId);
 

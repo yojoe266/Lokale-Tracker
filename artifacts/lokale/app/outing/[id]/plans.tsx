@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { useRedirectIfRemoved } from '@/hooks/useRedirectIfRemoved';
 import { Fonts } from '@/lib/theme';
 
 export default function PlansScreen() {
@@ -15,6 +16,8 @@ export default function PlansScreen() {
   const venues = id ? (venuesByOuting[id] ?? []) : [];
   const colors = useColors();
   const insets = useSafeAreaInsets();
+
+  useRedirectIfRemoved(id);
 
   const outing = outings.find(o => o.id === id);
   const outingPlans = plans.filter(p => p.outingId === id && p.generationRound === outing?.regenerationsUsed);
