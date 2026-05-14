@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { Fonts } from '@/lib/theme';
 import { Outing, Participant, TimeSegment } from '@/types';
 
 export default function CreateOutingScreen() {
@@ -98,37 +99,37 @@ export default function CreateOutingScreen() {
         }}
         bottomOffset={100}
       >
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>The Basics</Text>
-        
-        <Text style={[styles.label, { color: colors.mutedForeground }]}>Outing Title</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>The basics</Text>
+
+        <Text style={[styles.label, { color: colors.textBody }]}>Outing title</Text>
         <TextInput
           style={[styles.input, { backgroundColor: colors.card, color: colors.foreground, borderColor: colors.border }]}
-          placeholder="e.g. Saturday Hangout"
-          placeholderTextColor={colors.mutedForeground}
+          placeholder="e.g. Saturday hangout"
+          placeholderTextColor={colors.textMuted}
           value={title}
           onChangeText={setTitle}
         />
 
-        <Text style={[styles.label, { color: colors.mutedForeground }]}>Description (Optional)</Text>
+        <Text style={[styles.label, { color: colors.textBody }]}>Description (optional)</Text>
         <TextInput
           style={[styles.input, { backgroundColor: colors.card, color: colors.foreground, borderColor: colors.border, height: 80 }]}
           placeholder="What's the vibe?"
-          placeholderTextColor={colors.mutedForeground}
+          placeholderTextColor={colors.textMuted}
           value={description}
           onChangeText={setDescription}
           multiline
         />
 
-        <Text style={[styles.label, { color: colors.mutedForeground }]}>Location</Text>
+        <Text style={[styles.label, { color: colors.textBody }]}>Location</Text>
         <TextInput
           style={[styles.input, { backgroundColor: colors.card, color: colors.foreground, borderColor: colors.border }]}
           placeholder="e.g. San Francisco, Mission District"
-          placeholderTextColor={colors.mutedForeground}
+          placeholderTextColor={colors.textMuted}
           value={locationLabel}
           onChangeText={setLocationLabel}
         />
 
-        <Text style={[styles.label, { color: colors.mutedForeground }]}>Time Segment</Text>
+        <Text style={[styles.label, { color: colors.textBody }]}>Time segment</Text>
         <View style={styles.segmentContainer}>
           {(['Morning 8a-12p', 'Afternoon 12p-5p', 'Evening 5p-12a'] as TimeSegment[]).map((seg) => (
             <Pressable
@@ -153,30 +154,30 @@ export default function CreateOutingScreen() {
           ))}
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Who's going?</Text>
-        
-        <Text style={[styles.label, { color: colors.mutedForeground }]}>Your Name (Host)</Text>
+
+        <Text style={[styles.label, { color: colors.textBody }]}>Your name (host)</Text>
         <TextInput
           style={[styles.input, { backgroundColor: colors.card, color: colors.foreground, borderColor: colors.border }]}
           placeholder="Enter your name"
-          placeholderTextColor={colors.mutedForeground}
+          placeholderTextColor={colors.textMuted}
           value={hostName}
           onChangeText={setHostName}
         />
 
-        <Text style={[styles.label, { color: colors.mutedForeground }]}>Invitees</Text>
+        <Text style={[styles.label, { color: colors.textBody }]}>Invitees</Text>
         <View style={styles.inviteeInputContainer}>
           <TextInput
             style={[styles.input, styles.inviteeInput, { backgroundColor: colors.card, color: colors.foreground, borderColor: colors.border }]}
-            placeholder="Add friend's name"
-            placeholderTextColor={colors.mutedForeground}
+            placeholder="Add a friend's name"
+            placeholderTextColor={colors.textMuted}
             value={inviteeName}
             onChangeText={setInviteeName}
             onSubmitEditing={handleAddInvitee}
           />
-          <Pressable 
+          <Pressable
             style={[styles.addButton, { backgroundColor: colors.secondary }]}
             onPress={handleAddInvitee}
           >
@@ -187,10 +188,10 @@ export default function CreateOutingScreen() {
         {invitees.length > 0 && (
           <View style={styles.inviteeList}>
             {invitees.map((inv) => (
-              <View key={inv.id} style={[styles.inviteeChip, { backgroundColor: colors.muted }]}>
-                <Text style={{ color: colors.foreground, marginRight: 8 }}>{inv.name}</Text>
+              <View key={inv.id} style={[styles.inviteeChip, { backgroundColor: colors.surfaceWarm }]}>
+                <Text style={{ color: colors.ink, marginRight: 8 }}>{inv.name}</Text>
                 <Pressable onPress={() => handleRemoveInvitee(inv.id)}>
-                  <Feather name="x" size={16} color={colors.mutedForeground} />
+                  <Feather name="x" size={16} color={colors.textBody} />
                 </Pressable>
               </View>
             ))}
@@ -208,8 +209,8 @@ export default function CreateOutingScreen() {
           onPress={handleCreate}
           disabled={!isFormValid}
         >
-          <Text style={[styles.createBtnText, { color: isFormValid ? colors.primaryForeground : colors.mutedForeground }]}>
-            Create Outing
+          <Text style={[styles.createBtnText, { color: isFormValid ? colors.primaryForeground : colors.textBody }]}>
+            Create outing
           </Text>
         </Pressable>
       </View>
@@ -222,23 +223,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 22,
+    lineHeight: 26,
     marginBottom: 16,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: Fonts.sansMedium,
   },
   label: {
-    fontSize: 14,
+    fontSize: 12,
+    letterSpacing: 0.24,
     marginBottom: 8,
-    fontWeight: '500',
+    fontFamily: Fonts.sansMedium,
   },
   input: {
     height: 48,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    borderRadius: 10,
+    paddingHorizontal: 14,
     marginBottom: 20,
-    fontSize: 16,
+    fontSize: 15,
+    fontFamily: Fonts.sansRegular,
   },
   segmentContainer: {
     flexDirection: 'row',
@@ -248,14 +251,13 @@ const styles = StyleSheet.create({
   segmentBtn: {
     flex: 1,
     height: 40,
-    borderRadius: 8,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
   },
   divider: {
-    height: 1,
-    backgroundColor: '#eee',
+    height: StyleSheet.hairlineWidth,
     marginVertical: 24,
   },
   inviteeInputContainer: {
@@ -270,7 +272,7 @@ const styles = StyleSheet.create({
   addButton: {
     width: 48,
     height: 48,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -285,7 +287,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 16,
+    borderRadius: 999,
   },
   footer: {
     position: 'absolute',
@@ -297,14 +299,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   createBtn: {
-    height: 56,
-    borderRadius: 28,
+    height: 48,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   createBtnText: {
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: 'Inter_600SemiBold',
+    fontSize: 15,
+    fontFamily: 'DMSans_500Medium',
   },
 });

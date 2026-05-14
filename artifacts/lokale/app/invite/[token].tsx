@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { Fonts } from '@/lib/theme';
 
 export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -28,13 +29,15 @@ export default function InviteScreen() {
 
   if (error || !participant || !outing) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }]}>
-        <Text style={{ color: colors.foreground }}>Invalid or expired invite link.</Text>
-        <Pressable 
+      <View style={[styles.container, { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+        <Text style={{ color: colors.foreground, fontSize: 17, fontFamily: Fonts.sansMedium, textAlign: 'center' }}>
+          That invite link isn't valid anymore.
+        </Text>
+        <Pressable
           style={[styles.btn, { backgroundColor: colors.primary, marginTop: 20 }]}
           onPress={() => router.replace('/')}
         >
-          <Text style={{ color: colors.primaryForeground }}>Go to Home</Text>
+          <Text style={{ color: colors.primaryForeground, fontFamily: Fonts.sansMedium }}>Go home</Text>
         </Pressable>
       </View>
     );
@@ -48,26 +51,26 @@ export default function InviteScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <View style={styles.content}>
-        <Text style={[styles.greeting, { color: colors.mutedForeground }]}>
+        <Text style={[styles.greeting, { color: colors.textBody }]}>
           Hi {participant.displayName},
         </Text>
         <Text style={[styles.title, { color: colors.foreground }]}>
-          You've been invited to "{outing.title}"!
+          You're invited to {outing.title}.
         </Text>
-        
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>Location</Text>
+
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.cardLabel, { color: colors.textBody }]}>LOCATION</Text>
           <Text style={[styles.cardValue, { color: colors.cardForeground }]}>{outing.locationLabel}</Text>
-          
-          <Text style={[styles.cardLabel, { color: colors.mutedForeground, marginTop: 12 }]}>Time</Text>
+
+          <Text style={[styles.cardLabel, { color: colors.textBody, marginTop: 16 }]}>TIME</Text>
           <Text style={[styles.cardValue, { color: colors.cardForeground }]}>{outing.timeSegment}</Text>
         </View>
 
-        <Pressable 
+        <Pressable
           style={[styles.joinBtn, { backgroundColor: colors.primary }]}
           onPress={handleJoin}
         >
-          <Text style={[styles.joinBtnText, { color: colors.primaryForeground }]}>Join & View Outing</Text>
+          <Text style={[styles.joinBtnText, { color: colors.primaryForeground }]}>Join & view outing</Text>
         </Pressable>
       </View>
     </View>
@@ -82,40 +85,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   greeting: {
-    fontSize: 18,
+    fontSize: 15,
     marginBottom: 8,
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    fontFamily: 'Inter_700Bold',
+    fontSize: 40,
+    lineHeight: 42,
+    letterSpacing: -0.4,
+    fontFamily: 'DMSerifDisplay_400Regular',
     marginBottom: 32,
   },
   card: {
-    padding: 20,
-    borderRadius: 16,
+    padding: 16,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 40,
   },
   cardLabel: {
-    fontSize: 14,
-    marginBottom: 4,
+    fontSize: 11,
+    letterSpacing: 0.88,
+    fontFamily: 'DMSans_500Medium',
+    marginBottom: 6,
   },
   cardValue: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 17,
+    fontFamily: 'DMSans_500Medium',
   },
   joinBtn: {
-    paddingVertical: 16,
-    borderRadius: 28,
+    paddingVertical: 14,
+    borderRadius: 10,
     alignItems: 'center',
   },
   joinBtnText: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 15,
+    fontFamily: 'DMSans_500Medium',
   },
   btn: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 10,
   }
 });

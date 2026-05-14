@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { Fonts } from '@/lib/theme';
 
 const BUDGET_OPTIONS = [1, 2, 3] as const;
 const VIBES_OPTIONS = ["cozy", "lively", "scenic", "quiet", "trendy", "family-friendly", "romantic", "casual", "upscale", "outdoors"];
@@ -75,36 +76,43 @@ export default function PreferencesScreen() {
         
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Budget</Text>
         <View style={styles.chipRow}>
-          {BUDGET_OPTIONS.map(b => (
-            <Pressable
-              key={b}
-              style={[
-                styles.chip,
-                { backgroundColor: budget === b ? colors.primary : colors.card }
-              ]}
-              onPress={() => setBudget(b)}
-            >
-              <Text style={{ color: budget === b ? colors.primaryForeground : colors.foreground, fontWeight: budget === b ? '600' : '400' }}>
-                {'$'.repeat(b)}
-              </Text>
-            </Pressable>
-          ))}
+          {BUDGET_OPTIONS.map(b => {
+            const sel = budget === b;
+            return (
+              <Pressable
+                key={b}
+                style={[
+                  styles.chip,
+                  sel
+                    ? { backgroundColor: colors.secondary }
+                    : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
+                ]}
+                onPress={() => setBudget(b)}
+              >
+                <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
+                  {'$'.repeat(b)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Vibes (Max 3)</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Vibes (max 3)</Text>
         <View style={styles.chipRow}>
           {VIBES_OPTIONS.map(v => {
-            const isSelected = vibes.includes(v);
+            const sel = vibes.includes(v);
             return (
               <Pressable
                 key={v}
                 style={[
                   styles.chip,
-                  { backgroundColor: isSelected ? colors.primary : colors.card }
+                  sel
+                    ? { backgroundColor: colors.secondary }
+                    : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
                 ]}
                 onPress={() => toggleVibe(v)}
               >
-                <Text style={{ color: isSelected ? colors.primaryForeground : colors.foreground, fontWeight: isSelected ? '600' : '400' }}>
+                <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
                   {v}
                 </Text>
               </Pressable>
@@ -112,20 +120,22 @@ export default function PreferencesScreen() {
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Dietary Requirements</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Dietary requirements</Text>
         <View style={styles.chipRow}>
           {DIETARY_OPTIONS.map(d => {
-            const isSelected = dietary.includes(d);
+            const sel = dietary.includes(d);
             return (
               <Pressable
                 key={d}
                 style={[
                   styles.chip,
-                  { backgroundColor: isSelected ? colors.primary : colors.card }
+                  sel
+                    ? { backgroundColor: colors.secondary }
+                    : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
                 ]}
                 onPress={() => toggleDietary(d)}
               >
-                <Text style={{ color: isSelected ? colors.primaryForeground : colors.foreground, fontWeight: isSelected ? '600' : '400' }}>
+                <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
                   {d}
                 </Text>
               </Pressable>
@@ -133,20 +143,22 @@ export default function PreferencesScreen() {
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Accessibility Needs</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Accessibility needs</Text>
         <View style={styles.chipRow}>
           {ACCESSIBILITY_OPTIONS.map(a => {
-            const isSelected = accessibility.includes(a);
+            const sel = accessibility.includes(a);
             return (
               <Pressable
                 key={a}
                 style={[
                   styles.chip,
-                  { backgroundColor: isSelected ? colors.primary : colors.card }
+                  sel
+                    ? { backgroundColor: colors.secondary }
+                    : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
                 ]}
                 onPress={() => toggleAccessibility(a)}
               >
-                <Text style={{ color: isSelected ? colors.primaryForeground : colors.foreground, fontWeight: isSelected ? '600' : '400' }}>
+                <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
                   {a}
                 </Text>
               </Pressable>
@@ -154,29 +166,34 @@ export default function PreferencesScreen() {
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Max Travel Time</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Max travel time</Text>
         <View style={styles.chipRow}>
-          {TRAVEL_OPTIONS.map(t => (
-            <Pressable
-              key={t}
-              style={[
-                styles.chip,
-                { backgroundColor: maxTravelMin === t ? colors.primary : colors.card }
-              ]}
-              onPress={() => setMaxTravelMin(t)}
-            >
-              <Text style={{ color: maxTravelMin === t ? colors.primaryForeground : colors.foreground, fontWeight: maxTravelMin === t ? '600' : '400' }}>
-                {t} min
-              </Text>
-            </Pressable>
-          ))}
+          {TRAVEL_OPTIONS.map(t => {
+            const sel = maxTravelMin === t;
+            return (
+              <Pressable
+                key={t}
+                style={[
+                  styles.chip,
+                  sel
+                    ? { backgroundColor: colors.secondary }
+                    : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
+                ]}
+                onPress={() => setMaxTravelMin(t)}
+              >
+                <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
+                  {t} min
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
       </ScrollView>
 
       <View style={[styles.footer, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16, borderTopColor: colors.border }]}>
         <Pressable style={[styles.submitBtn, { backgroundColor: colors.primary }]} onPress={handleSubmit}>
-          <Text style={[styles.submitBtnText, { color: colors.primaryForeground }]}>Save Preferences</Text>
+          <Text style={[styles.submitBtnText, { color: colors.primaryForeground }]}>Save preferences</Text>
         </Pressable>
       </View>
     </View>
@@ -186,10 +203,10 @@ export default function PreferencesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
     marginBottom: 12,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'DMSans_500Medium',
   },
   chipRow: {
     flexDirection: 'row',
@@ -197,9 +214,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
   footer: {
     position: 'absolute',
@@ -211,14 +228,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   submitBtn: {
-    height: 56,
-    borderRadius: 28,
+    height: 48,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   submitBtnText: {
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: 'Inter_600SemiBold',
+    fontSize: 15,
+    fontFamily: 'DMSans_500Medium',
   },
 });

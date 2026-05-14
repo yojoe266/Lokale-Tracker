@@ -4,7 +4,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useOutings } from "../contexts/OutingsContext";
 import { useColors } from "../hooks/useColors";
+import { Fonts } from "../lib/theme";
 import { Outing } from "../types";
+
+const STATUS_LABEL: Record<string, string> = {
+  open: "Open",
+  closed: "Voting",
+  revealed: "Revealed",
+};
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -16,20 +23,33 @@ export default function HomeScreen() {
   const renderItem = ({ item }: { item: Outing }) => (
     <Pressable
       onPress={() => router.push(`/outing/${item.id}`)}
-      style={[styles.card, { backgroundColor: colors.card }]}
+      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
     >
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: colors.cardForeground }]}>{item.title}</Text>
-        <View style={[styles.statusBadge, { backgroundColor: item.status === 'open' ? colors.primary : colors.muted }]}>
-          <Text style={{ color: item.status === 'open' ? colors.primaryForeground : colors.mutedForeground, fontSize: 12, fontWeight: '600' }}>
-            {item.status.toUpperCase()}
+        <View
+          style={[
+            styles.statusBadge,
+            { backgroundColor: item.status === 'open' ? colors.secondary50 : colors.surfaceWarm },
+          ]}
+        >
+          <Text
+            style={{
+              color: item.status === 'open' ? colors.secondary600 : colors.textBody,
+              fontSize: 11,
+              letterSpacing: 0.88,
+              textTransform: 'uppercase',
+              fontFamily: Fonts.sansMedium,
+            }}
+          >
+            {STATUS_LABEL[item.status] ?? item.status}
           </Text>
         </View>
       </View>
-      <Text style={[styles.cardLocation, { color: colors.mutedForeground }]}>
+      <Text style={[styles.cardLocation, { color: colors.textBody }]}>
         <Feather name="map-pin" size={14} /> {item.locationLabel}
       </Text>
-      <Text style={[styles.cardLocation, { color: colors.mutedForeground }]}>
+      <Text style={[styles.cardLocation, { color: colors.textBody }]}>
         <Feather name="clock" size={14} /> {item.timeSegment}
       </Text>
     </Pressable>
@@ -39,7 +59,7 @@ export default function HomeScreen() {
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.foreground }]}>Lokale</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        <Text style={[styles.subtitle, { color: colors.textBody }]}>
           Welcome back, {activeParticipant?.displayName || 'Guest'}
         </Text>
       </View>
@@ -50,9 +70,13 @@ export default function HomeScreen() {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', paddingVertical: 60 }}>
-            <Feather name="map" size={48} color={colors.mutedForeground} />
-            <Text style={{ color: colors.foreground, fontSize: 18, marginTop: 16 }}>No outings yet.</Text>
-            <Text style={{ color: colors.mutedForeground, fontSize: 14, marginTop: 8 }}>Create one to get started!</Text>
+            <Feather name="map" size={48} color={colors.textMuted} />
+            <Text style={{ color: colors.foreground, fontSize: 22, marginTop: 16, fontFamily: Fonts.serif }}>
+              No outings yet.
+            </Text>
+            <Text style={{ color: colors.textBody, fontSize: 15, marginTop: 8 }}>
+              Plan something this weekend.
+            </Text>
           </View>
         }
       />
@@ -79,12 +103,17 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 20 },
-  title: { fontSize: 32, fontWeight: 'bold' },
-  subtitle: { fontSize: 16, marginTop: 4 },
+  title: { fontSize: 40, lineHeight: 42, letterSpacing: -0.4, fontFamily: Fonts.serif },
+  subtitle: { fontSize: 15, marginTop: 4 },
   listContent: { padding: 20, paddingBottom: 100 },
-  card: { padding: 20, borderRadius: 16, marginBottom: 16 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
-  cardTitle: { fontSize: 18, fontWeight: '600', flex: 1 },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  card: {
+    padding: 16,
+    borderRadius: 10,
+    marginBottom: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
+  cardTitle: { fontSize: 17, fontFamily: Fonts.sansMedium, flex: 1, marginRight: 12 },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   cardLocation: { fontSize: 14, marginBottom: 4 },
 });

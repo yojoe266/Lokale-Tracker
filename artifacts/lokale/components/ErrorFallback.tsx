@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import { Fonts } from "@/lib/theme";
 
 export type ErrorFallbackProps = {
   error: Error;
@@ -70,11 +71,11 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
 
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.foreground }]}>
-          Something went wrong
+          Something went wrong.
         </Text>
 
-        <Text style={[styles.message, { color: colors.mutedForeground }]}>
-          Please reload the app to continue.
+        <Text style={[styles.message, { color: colors.textBody }]}>
+          Reload the app to continue.
         </Text>
 
         <Pressable
@@ -94,7 +95,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
               { color: colors.primaryForeground },
             ]}
           >
-            Try Again
+            Try again
           </Text>
         </Pressable>
       </View>
@@ -120,7 +121,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                 ]}
               >
                 <Text style={[styles.modalTitle, { color: colors.foreground }]}>
-                  Error Details
+                  Error details
                 </Text>
                 <Pressable
                   onPress={() => setIsModalVisible(false)}
@@ -189,37 +190,37 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "700",
+    lineHeight: 32,
+    letterSpacing: -0.14,
     textAlign: "center",
-    lineHeight: 40,
+    fontFamily: Fonts.sansSemiBold,
   },
   message: {
-    fontSize: 16,
+    fontSize: 15,
     textAlign: "center",
-    lineHeight: 24,
+    lineHeight: 23,
   },
   topButton: {
     position: "absolute",
     right: 16,
     width: 44,
     height: 44,
-    borderRadius: 8,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
   },
   button: {
-    paddingVertical: 16,
-    borderRadius: 8,
+    paddingVertical: 14,
+    borderRadius: 10,
     paddingHorizontal: 24,
     minWidth: 200,
-    elevation: 3,
   },
   buttonText: {
-    fontWeight: "600",
     textAlign: "center",
-    fontSize: 16,
+    fontSize: 15,
+    fontFamily: Fonts.sansMedium,
   },
   modalOverlay: {
     flex: 1,
@@ -229,8 +230,8 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: "100%",
     height: "90%",
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 10,
+    borderTopRightRadius: 10,
   },
   modalHeader: {
     flexDirection: "row",
@@ -242,8 +243,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: "600",
+    fontSize: 17,
+    fontFamily: Fonts.sansMedium,
   },
   closeButton: {
     width: 44,
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     width: "100%",
-    borderRadius: 8,
+    borderRadius: 10,
     overflow: "hidden",
     padding: 16,
   },

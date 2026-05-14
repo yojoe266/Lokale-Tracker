@@ -9,6 +9,13 @@ import * as Haptics from 'expo-haptics';
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { generatePlans } from '@/lib/recommend';
+import { Fonts } from '@/lib/theme';
+
+const STATUS_LABEL: Record<string, string> = {
+  open: 'Open',
+  closed: 'Voting',
+  revealed: 'Revealed',
+};
 
 export default function OutingDashboardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -70,20 +77,33 @@ export default function OutingDashboardScreen() {
         
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.foreground }]}>{outing.title}</Text>
-          <View style={[styles.statusBadge, { backgroundColor: outing.status === 'open' ? colors.primary : colors.muted }]}>
-            <Text style={{ color: outing.status === 'open' ? colors.primaryForeground : colors.mutedForeground, fontSize: 12, fontWeight: '600' }}>
-              {outing.status.toUpperCase()}
+          <View
+            style={[
+              styles.statusBadge,
+              { backgroundColor: outing.status === 'open' ? colors.secondary50 : colors.surfaceWarm },
+            ]}
+          >
+            <Text
+              style={{
+                color: outing.status === 'open' ? colors.secondary600 : colors.textBody,
+                fontSize: 11,
+                letterSpacing: 0.88,
+                textTransform: 'uppercase',
+                fontFamily: Fonts.sansMedium,
+              }}
+            >
+              {STATUS_LABEL[outing.status] ?? outing.status}
             </Text>
           </View>
         </View>
 
-        <View style={[styles.infoCard, { backgroundColor: colors.card }]}>
+        <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.infoRow}>
-            <Feather name="map-pin" size={16} color={colors.mutedForeground} />
+            <Feather name="map-pin" size={16} color={colors.textMuted} />
             <Text style={[styles.infoText, { color: colors.cardForeground }]}>{outing.locationLabel}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Feather name="clock" size={16} color={colors.mutedForeground} />
+            <Feather name="clock" size={16} color={colors.textMuted} />
             <Text style={[styles.infoText, { color: colors.cardForeground }]}>{outing.timeSegment}</Text>
           </View>
         </View>
@@ -92,7 +112,7 @@ export default function OutingDashboardScreen() {
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Group</Text>
           {isHost && outing.status === 'open' && (
             <Pressable onPress={() => setShowInviteSheet(!showInviteSheet)}>
-              <Text style={{ color: colors.primary, fontWeight: '600' }}>Share Invites</Text>
+              <Text style={{ color: colors.primary, fontFamily: Fonts.sansMedium }}>Share invites</Text>
             </Pressable>
           )}
         </View>
@@ -103,19 +123,19 @@ export default function OutingDashboardScreen() {
             return (
               <View key={p.id} style={[styles.participantRow, { borderBottomColor: colors.border }]}>
                 <View style={styles.participantNameRow}>
-                  <View style={[styles.avatar, { backgroundColor: colors.secondary }]}>
-                    <Text style={{ color: colors.secondaryForeground, fontWeight: 'bold' }}>
+                  <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+                    <Text style={{ color: colors.ink, fontFamily: Fonts.sansMedium }}>
                       {p.displayName.charAt(0).toUpperCase()}
                     </Text>
                   </View>
                   <Text style={[styles.participantName, { color: colors.foreground }]}>
-                    {p.displayName} {p.isHost && "(Host)"}
+                    {p.displayName} {p.isHost && "(host)"}
                   </Text>
                 </View>
                 {hasPref ? (
-                  <Feather name="check-circle" size={20} color={colors.primary} />
+                  <Feather name="check-circle" size={20} color={colors.secondary} />
                 ) : (
-                  <Feather name="clock" size={20} color={colors.mutedForeground} />
+                  <Feather name="clock" size={20} color={colors.textMuted} />
                 )}
               </View>
             );
@@ -124,16 +144,18 @@ export default function OutingDashboardScreen() {
 
         {showInviteSheet && isHost && (
           <View style={[styles.inviteSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.inviteTitle, { color: colors.cardForeground }]}>Invite Links</Text>
+            <Text style={[styles.inviteTitle, { color: colors.cardForeground }]}>Invite links</Text>
             {outingParticipants.filter(p => !p.isHost).map(p => (
               <View key={p.id} style={styles.inviteRow}>
                 <Text style={{ color: colors.cardForeground, flex: 1 }}>{p.displayName}</Text>
                 <Pressable
-                  style={[styles.copyBtn, { backgroundColor: colors.muted }]}
+                  style={[styles.copyBtn, { backgroundColor: colors.surfaceWarm }]}
                   onPress={() => handleCopyLink(p.token)}
                 >
-                  <Feather name="copy" size={14} color={colors.mutedForeground} />
-                  <Text style={{ color: colors.mutedForeground, fontSize: 12, marginLeft: 4 }}>Copy Link</Text>
+                  <Feather name="copy" size={14} color={colors.ink} />
+                  <Text style={{ color: colors.ink, fontSize: 12, marginLeft: 4, fontFamily: Fonts.sansMedium }}>
+                    Copy link
+                  </Text>
                 </Pressable>
               </View>
             ))}
@@ -147,22 +169,32 @@ export default function OutingDashboardScreen() {
           <>
             {!hasSubmitted ? (
               <Pressable onPress={() => router.push(`/outing/${id}/preferences`)} style={[styles.actionBtn, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.actionBtnText, { color: colors.primaryForeground }]}>Submit Preferences</Text>
+                <Text style={[styles.actionBtnText, { color: colors.primaryForeground }]}>Submit preferences</Text>
               </Pressable>
             ) : (
-              <Pressable onPress={() => router.push(`/outing/${id}/preferences`)} style={[styles.actionBtn, { backgroundColor: colors.muted }]}>
-                <Text style={[styles.actionBtnText, { color: colors.mutedForeground }]}>Edit Preferences</Text>
+              <Pressable
+                onPress={() => router.push(`/outing/${id}/preferences`)}
+                style={[styles.actionBtn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.textBody }]}
+              >
+                <Text style={[styles.actionBtnText, { color: colors.ink }]}>Edit preferences</Text>
               </Pressable>
             )}
-            
+
             {isHost && (
-              <Pressable 
-                style={[styles.actionBtn, { backgroundColor: canGenerate ? colors.secondary : colors.muted, marginTop: 12 }]}
+              <Pressable
+                style={[
+                  styles.actionBtn,
+                  {
+                    backgroundColor: canGenerate ? colors.secondary : colors.surfaceWarm,
+                    marginTop: 12,
+                    opacity: canGenerate ? 1 : 0.6,
+                  },
+                ]}
                 onPress={handleGeneratePlans}
                 disabled={!canGenerate}
               >
-                <Text style={[styles.actionBtnText, { color: canGenerate ? colors.secondaryForeground : colors.mutedForeground }]}>
-                  Generate Plans {!canGenerate && `(need ${2 - prefsSubmittedCount} more)`}
+                <Text style={[styles.actionBtnText, { color: canGenerate ? colors.secondaryForeground : colors.textBody }]}>
+                  Generate plans{!canGenerate && ` — need ${2 - prefsSubmittedCount} more`}
                 </Text>
               </Pressable>
             )}
@@ -170,20 +202,20 @@ export default function OutingDashboardScreen() {
         ) : outing.status === 'closed' ? (
           <>
             <Pressable onPress={() => router.push(`/outing/${id}/plans`)} style={[styles.actionBtn, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.actionBtnText, { color: colors.primaryForeground }]}>View Plans & Vote</Text>
+              <Text style={[styles.actionBtnText, { color: colors.primaryForeground }]}>View plans & vote</Text>
             </Pressable>
             {isHost && (
-              <Pressable 
+              <Pressable
                 style={[styles.actionBtn, { backgroundColor: colors.secondary, marginTop: 12 }]}
                 onPress={handleReveal}
               >
-                <Text style={[styles.actionBtnText, { color: colors.secondaryForeground }]}>Reveal Results</Text>
+                <Text style={[styles.actionBtnText, { color: colors.secondaryForeground }]}>Reveal results</Text>
               </Pressable>
             )}
           </>
         ) : (
           <Pressable onPress={() => router.push(`/outing/${id}/results`)} style={[styles.actionBtn, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.actionBtnText, { color: colors.primaryForeground }]}>View Results</Text>
+            <Text style={[styles.actionBtnText, { color: colors.primaryForeground }]}>View results</Text>
           </Pressable>
         )}
       </View>
@@ -201,19 +233,21 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: '700',
+    lineHeight: 32,
+    letterSpacing: -0.14,
     flex: 1,
     marginRight: 16,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'DMSans_600SemiBold',
   },
   statusBadge: {
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   infoCard: {
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
     gap: 12,
     marginBottom: 32,
   },
@@ -235,7 +269,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: '600',
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'DMSans_500Medium',
   },
   participantList: {
     gap: 0,
@@ -266,8 +300,8 @@ const styles = StyleSheet.create({
   inviteSheet: {
     marginTop: 24,
     padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   inviteTitle: {
     fontSize: 16,
@@ -285,7 +319,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 999,
   },
   footer: {
     position: 'absolute',
@@ -297,14 +331,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   actionBtn: {
-    height: 56,
-    borderRadius: 28,
+    height: 48,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionBtnText: {
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'DMSans_500Medium',
   },
 });

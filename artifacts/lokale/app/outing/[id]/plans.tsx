@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { Fonts } from '@/lib/theme';
 import { VENUES } from '@/data/venues';
 
 export default function PlansScreen() {
@@ -60,9 +61,9 @@ export default function PlansScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
         
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Vote on a Plan</Text>
-        <Text style={[styles.headerSubtitle, { color: colors.mutedForeground }]}>
-          Select your favorite itinerary. You can change your vote until the host reveals results.
+        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Vote on a plan</Text>
+        <Text style={[styles.headerSubtitle, { color: colors.textBody }]}>
+          Pick the one you'd actually go to. You can change your vote until the host reveals results.
         </Text>
 
         {outingPlans.map((plan, index) => {
@@ -74,22 +75,24 @@ export default function PlansScreen() {
           const myFoodReaction = reactions.find(r => r.participantId === activeParticipantId && r.venueId === plan.foodId)?.value;
 
           return (
-            <View 
-              key={plan.id} 
+            <View
+              key={plan.id}
               style={[
-                styles.planCard, 
-                { 
+                styles.planCard,
+                {
                   backgroundColor: colors.card,
                   borderColor: isSelected ? colors.primary : colors.border,
-                  borderWidth: isSelected ? 2 : 1,
-                }
+                  borderWidth: isSelected ? 1.5 : StyleSheet.hairlineWidth,
+                },
               ]}
             >
               <View style={styles.planHeader}>
                 <Text style={[styles.planTitle, { color: colors.cardForeground }]}>Plan {index + 1}</Text>
                 {plan.accessibilityFlag === 'unconfirmed' && (
                   <View style={[styles.warningBadge, { backgroundColor: colors.destructive + '20' }]}>
-                    <Text style={{ color: colors.destructive, fontSize: 10, fontWeight: 'bold' }}>Unconfirmed Accessibility</Text>
+                    <Text style={{ color: colors.destructive, fontSize: 10, fontFamily: Fonts.sansMedium, letterSpacing: 0.4 }}>
+                      Unconfirmed accessibility
+                    </Text>
                   </View>
                 )}
               </View>
@@ -98,21 +101,23 @@ export default function PlansScreen() {
               {attraction && (
                 <View style={styles.venueSection}>
                   <View style={styles.venueHeaderRow}>
-                    <Text style={[styles.venueType, { color: colors.primary }]}>Activity</Text>
+                    <Text style={[styles.venueType, { color: colors.primary }]}>ACTIVITY</Text>
                     <View style={styles.reactionRow}>
                       <Pressable onPress={() => handleReaction(attraction.id, 'up')}>
-                        <Feather name="thumbs-up" size={18} color={myAttractionReaction === 'up' ? colors.primary : colors.mutedForeground} />
+                        <Feather name="thumbs-up" size={18} color={myAttractionReaction === 'up' ? colors.secondary : colors.textMuted} />
                       </Pressable>
                       <Pressable onPress={() => handleReaction(attraction.id, 'down')} style={{ marginLeft: 12 }}>
-                        <Feather name="thumbs-down" size={18} color={myAttractionReaction === 'down' ? colors.destructive : colors.mutedForeground} />
+                        <Feather name="thumbs-down" size={18} color={myAttractionReaction === 'down' ? colors.destructive : colors.textMuted} />
                       </Pressable>
                     </View>
                   </View>
                   <Text style={[styles.venueName, { color: colors.cardForeground }]}>{attraction.name}</Text>
-                  <Text style={[styles.venueDesc, { color: colors.mutedForeground }]}>{attraction.description}</Text>
+                  <Text style={[styles.venueDesc, { color: colors.textBody }]}>{attraction.description}</Text>
                   <Pressable onPress={() => openInMaps(attraction.address)} style={styles.mapsBtn}>
                     <Feather name="map" size={14} color={colors.secondary} />
-                    <Text style={{ color: colors.secondary, fontSize: 14, marginLeft: 4 }}>Open in Maps</Text>
+                    <Text style={{ color: colors.secondary, fontSize: 13, marginLeft: 4, fontFamily: Fonts.sansMedium }}>
+                      Open in maps
+                    </Text>
                   </Pressable>
                 </View>
               )}
@@ -123,21 +128,23 @@ export default function PlansScreen() {
               {food && (
                 <View style={styles.venueSection}>
                   <View style={styles.venueHeaderRow}>
-                    <Text style={[styles.venueType, { color: colors.primary }]}>Food & Drink</Text>
+                    <Text style={[styles.venueType, { color: colors.primary }]}>FOOD & DRINK</Text>
                     <View style={styles.reactionRow}>
                       <Pressable onPress={() => handleReaction(food.id, 'up')}>
-                        <Feather name="thumbs-up" size={18} color={myFoodReaction === 'up' ? colors.primary : colors.mutedForeground} />
+                        <Feather name="thumbs-up" size={18} color={myFoodReaction === 'up' ? colors.secondary : colors.textMuted} />
                       </Pressable>
                       <Pressable onPress={() => handleReaction(food.id, 'down')} style={{ marginLeft: 12 }}>
-                        <Feather name="thumbs-down" size={18} color={myFoodReaction === 'down' ? colors.destructive : colors.mutedForeground} />
+                        <Feather name="thumbs-down" size={18} color={myFoodReaction === 'down' ? colors.destructive : colors.textMuted} />
                       </Pressable>
                     </View>
                   </View>
                   <Text style={[styles.venueName, { color: colors.cardForeground }]}>{food.name}</Text>
-                  <Text style={[styles.venueDesc, { color: colors.mutedForeground }]}>{food.description}</Text>
+                  <Text style={[styles.venueDesc, { color: colors.textBody }]}>{food.description}</Text>
                   <Pressable onPress={() => openInMaps(food.address)} style={styles.mapsBtn}>
                     <Feather name="map" size={14} color={colors.secondary} />
-                    <Text style={{ color: colors.secondary, fontSize: 14, marginLeft: 4 }}>Open in Maps</Text>
+                    <Text style={{ color: colors.secondary, fontSize: 13, marginLeft: 4, fontFamily: Fonts.sansMedium }}>
+                      Open in maps
+                    </Text>
                   </Pressable>
                 </View>
               )}
@@ -145,14 +152,16 @@ export default function PlansScreen() {
               <Pressable
                 style={[
                   styles.voteBtn,
-                  { backgroundColor: isSelected ? colors.primary : colors.muted }
+                  isSelected
+                    ? { backgroundColor: colors.primary }
+                    : { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.textBody },
                 ]}
                 onPress={() => handleVote(plan.id)}
               >
-                <Text style={{ 
-                  color: isSelected ? colors.primaryForeground : colors.mutedForeground,
-                  fontWeight: '600',
-                  fontSize: 16
+                <Text style={{
+                  color: isSelected ? colors.primaryForeground : colors.ink,
+                  fontFamily: Fonts.sansMedium,
+                  fontSize: 15,
                 }}>
                   {isSelected ? 'Voted' : 'Vote for this plan'}
                 </Text>
@@ -170,20 +179,21 @@ export default function PlansScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: 28,
+    lineHeight: 32,
+    letterSpacing: -0.14,
     marginBottom: 8,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'DMSans_600SemiBold',
   },
   headerSubtitle: {
-    fontSize: 16,
+    fontSize: 15,
+    lineHeight: 23,
     marginBottom: 24,
   },
   planCard: {
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 16,
-    marginBottom: 20,
-    elevation: 2,
+    marginBottom: 16,
   },
   planHeader: {
     flexDirection: 'row',
@@ -192,13 +202,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   planTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 22,
+    lineHeight: 26,
+    fontFamily: 'DMSans_500Medium',
   },
   warningBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 999,
   },
   venueSection: {
     marginBottom: 8,
@@ -210,17 +221,17 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   venueType: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: 11,
+    fontFamily: 'DMSans_500Medium',
+    letterSpacing: 0.88,
   },
   reactionRow: {
     flexDirection: 'row',
   },
   venueName: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 22,
+    fontFamily: 'DMSans_500Medium',
     marginBottom: 4,
   },
   venueDesc: {
@@ -235,13 +246,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   divider: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginVertical: 16,
   },
   voteBtn: {
     marginTop: 16,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
     alignItems: 'center',
   },
 });

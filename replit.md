@@ -1,6 +1,6 @@
-# [Project name]
+# Lokale
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A frontend-only Expo group-outing planner: a host creates an outing, invitees submit preferences, the app generates plan options from a mock venue dataset, the group votes, and the host reveals the winner.
 
 ## Run & Operate
 
@@ -22,19 +22,34 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/lokale/` — the only product artifact (Expo Router app)
+- `artifacts/lokale/constants/tokens.json` — Garden Party brand kit design tokens (source of truth)
+- `artifacts/lokale/constants/colors.ts` — derives the legacy `colors.*` shape from `tokens.json`; consumed via `useColors()`
+- `artifacts/lokale/lib/theme.ts` — `C` (colors), `S` (spacing), `R` (radii), `Fonts`, and `typeStyle()` helpers, all sourced from `tokens.json`
+- `artifacts/lokale/contexts/OutingsContext.tsx` — single source of state, persisted via AsyncStorage
+- `artifacts/lokale/data/venues.ts` — mock venue dataset
+- `artifacts/lokale/lib/recommend.ts` — plan generation against mock venues
+- `artifacts/api-server/` — placeholder API artifact (not used by the mobile app yet)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Frontend-only by design. AsyncStorage holds outings, participants, preferences, plans, votes, reactions, and surveys; there is no backend call path.
+- `Text.defaultProps.style` is set globally in `app/_layout.tsx` to DM Sans 400 so unstyled `<Text>` matches the brand.
+- Brand visuals follow the Garden Party kit: cards use hairline borders (no drop shadows), buttons use radius 10 (not pill), copy is sentence case, and DM Serif Display is reserved for hero moments (the Lokale wordmark, results headline, invite headline).
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+A small group of friends plans an outing together: the host creates it and invites people via shareable links; everyone submits budget, vibes, dietary, accessibility, and travel preferences; the host generates plan options from the mock venue list; the group votes and reacts; the host reveals the winning plan; the group reports back whether they actually went.
 
 ## User preferences
 
 _Populate as you build — explicit user instructions worth remembering across sessions._
+
+## Brand kit
+
+- Tokens live in `artifacts/lokale/constants/tokens.json` (Garden Party). Always read colors/spacing/radii from `lib/theme.ts` (`C`, `S`, `R`) or via `useColors()`. Do not hard-code hex values.
+- Fonts loaded in `app/_layout.tsx`: `DMSans_400Regular`, `DMSans_500Medium`, `DMSans_600SemiBold`, `DMSerifDisplay_400Regular`. Reference these family names directly in `fontFamily`.
+- Rules: cards = hairline border on Cream over Paper, no shadows; buttons = radius 10; chips/pills = radius 999; sentence case copy (no exclamation marks, no Title Case); ALL CAPS only for the overline style with `letterSpacing: 0.88`; DM Serif Display only on hero text.
 
 ## Gotchas
 

@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
+import { Fonts } from '@/lib/theme';
 import { VENUES } from '@/data/venues';
 import { SurveyResponse } from '@/types';
 
@@ -64,21 +65,21 @@ export default function ResultsScreen() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
         
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Results are in!</Text>
-          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            {voteCounts[winningPlan.id]} out of {outingParticipants.length} people voted for this plan.
-            {isTie && " (It was a tie! The host's generation priority decided the winner.)"}
+          <Text style={[styles.title, { color: colors.foreground }]}>Your plan.</Text>
+          <Text style={[styles.subtitle, { color: colors.textBody }]}>
+            {voteCounts[winningPlan.id]} of {outingParticipants.length} voted for this one.
+            {isTie && " It was a tie — the host's first pick decided it."}
           </Text>
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.primary }]}>Winner</Text>
-        <View style={[styles.winnerCard, { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 2 }]}>
-          
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>THE PLAN</Text>
+        <View style={[styles.winnerCard, { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5 }]}>
+
           {winningAttraction && (
             <View style={styles.venueSection}>
-              <Text style={[styles.venueType, { color: colors.primary }]}>Activity</Text>
+              <Text style={[styles.venueType, { color: colors.primary }]}>ACTIVITY</Text>
               <Text style={[styles.venueName, { color: colors.cardForeground }]}>{winningAttraction.name}</Text>
-              <Text style={[styles.venueDesc, { color: colors.mutedForeground }]}>{winningAttraction.description}</Text>
+              <Text style={[styles.venueDesc, { color: colors.textBody }]}>{winningAttraction.description}</Text>
             </View>
           )}
 
@@ -86,9 +87,9 @@ export default function ResultsScreen() {
 
           {winningFood && (
             <View style={styles.venueSection}>
-              <Text style={[styles.venueType, { color: colors.primary }]}>Food & Drink</Text>
+              <Text style={[styles.venueType, { color: colors.primary }]}>FOOD & DRINK</Text>
               <Text style={[styles.venueName, { color: colors.cardForeground }]}>{winningFood.name}</Text>
-              <Text style={[styles.venueDesc, { color: colors.mutedForeground }]}>{winningFood.description}</Text>
+              <Text style={[styles.venueDesc, { color: colors.textBody }]}>{winningFood.description}</Text>
             </View>
           )}
 
@@ -96,9 +97,9 @@ export default function ResultsScreen() {
 
         {runnerUpPlan && (
           <View style={{ marginTop: 24 }}>
-            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Runner Up ({voteCounts[runnerUpPlan.id]} votes)</Text>
-            <View style={[styles.runnerUpCard, { backgroundColor: colors.muted }]}>
-              <Text style={{ color: colors.mutedForeground, fontWeight: 'bold' }}>
+            <Text style={[styles.sectionTitle, { color: colors.textBody }]}>RUNNER UP — {voteCounts[runnerUpPlan.id]} VOTES</Text>
+            <View style={[styles.runnerUpCard, { backgroundColor: colors.surfaceWarm }]}>
+              <Text style={{ color: colors.ink, fontFamily: Fonts.sansMedium }}>
                 {VENUES.find(v => v.id === runnerUpPlan.attractionId)?.name} + {VENUES.find(v => v.id === runnerUpPlan.foodId)?.name}
               </Text>
             </View>
@@ -106,30 +107,30 @@ export default function ResultsScreen() {
         )}
 
         <View style={styles.surveySection}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 32 }]}>Did you end up going?</Text>
+          <Text style={[styles.sectionSubtitle, { color: colors.foreground, marginTop: 32 }]}>Did you end up going?</Text>
           <View style={styles.surveyButtons}>
             {(['we_went', 'didnt_go', 'havent_decided'] as const).map(res => {
               const isSelected = existingSurvey?.response === res;
               const labels = {
-                'we_went': 'Yes, we went!',
-                'didnt_go': 'No, didn\'t go',
-                'havent_decided': 'Haven\'t decided'
+                'we_went': 'Yes, we went.',
+                'didnt_go': "No, didn't go",
+                'havent_decided': "Haven't decided",
               };
               return (
                 <Pressable
                   key={res}
                   style={[
                     styles.surveyBtn,
-                    { 
-                      backgroundColor: isSelected ? colors.primary : colors.card,
-                      borderColor: isSelected ? colors.primary : colors.border
-                    }
+                    {
+                      backgroundColor: isSelected ? colors.secondary50 : colors.card,
+                      borderColor: isSelected ? colors.secondary : colors.border,
+                    },
                   ]}
                   onPress={() => handleSurvey(res)}
                 >
-                  <Text style={{ 
-                    color: isSelected ? colors.primaryForeground : colors.foreground,
-                    fontWeight: isSelected ? '600' : '400'
+                  <Text style={{
+                    color: isSelected ? colors.secondary600 : colors.ink,
+                    fontFamily: isSelected ? Fonts.sansMedium : Fonts.sansRegular,
                   }}>
                     {labels[res]}
                   </Text>
@@ -150,61 +151,67 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    fontFamily: 'Inter_700Bold',
+    fontSize: 40,
+    lineHeight: 42,
+    letterSpacing: -0.4,
+    fontFamily: 'DMSerifDisplay_400Regular',
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 23,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: 11,
+    fontFamily: 'DMSans_500Medium',
+    letterSpacing: 0.88,
+    marginBottom: 12,
+  },
+  sectionSubtitle: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontFamily: 'DMSans_500Medium',
     marginBottom: 12,
   },
   winnerCard: {
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: 10,
+    padding: 16,
   },
   venueSection: {
     gap: 4,
   },
   venueType: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    fontSize: 11,
+    fontFamily: 'DMSans_500Medium',
+    letterSpacing: 0.88,
   },
   venueName: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 22,
+    lineHeight: 26,
+    fontFamily: 'DMSans_500Medium',
   },
   venueDesc: {
     fontSize: 14,
     lineHeight: 20,
   },
   divider: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginVertical: 16,
   },
   runnerUpCard: {
-    padding: 16,
-    borderRadius: 12,
+    padding: 14,
+    borderRadius: 10,
   },
   surveySection: {
     marginTop: 20,
   },
   surveyButtons: {
-    gap: 12,
+    gap: 10,
   },
   surveyBtn: {
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
   },
