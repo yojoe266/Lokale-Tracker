@@ -80,22 +80,52 @@ export default function HomeScreen() {
           </View>
         }
       />
-      <Pressable
-        onPress={() => router.push('/create')}
+      <View
         style={{
           position: 'absolute',
           right: 20,
+          left: 20,
           bottom: insets.bottom + 20,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: colors.primary,
+          flexDirection: 'row',
+          gap: 12,
           alignItems: 'center',
-          justifyContent: 'center',
+          justifyContent: 'flex-end',
         }}
       >
-        <Feather name="plus" size={24} color={colors.primaryForeground} />
-      </Pressable>
+        <Pressable
+          onPress={() => router.push('/join')}
+          style={{
+            flex: 1,
+            height: 48,
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.card,
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'row',
+            gap: 8,
+          }}
+        >
+          <Feather name="log-in" size={16} color={colors.foreground} />
+          <Text style={{ color: colors.foreground, fontFamily: Fonts.sansMedium, fontSize: 15 }}>
+            Join with code
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/create')}
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: colors.primary,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Feather name="plus" size={24} color={colors.primaryForeground} />
+        </Pressable>
+      </View>
     </View>
   );
 }

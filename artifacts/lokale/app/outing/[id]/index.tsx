@@ -25,7 +25,7 @@ export default function OutingDashboardScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
-  const [showInviteSheet, setShowInviteSheet] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
 
@@ -42,12 +42,14 @@ export default function OutingDashboardScreen() {
     );
   }
 
-  const handleCopyLink = async (token: string) => {
-    const url = `lokale://invite/${token}`;
-    await Clipboard.setStringAsync(url);
+  const handleCopyCode = async () => {
+    if (!outing) return;
+    await Clipboard.setStringAsync(outing.code);
+    setCodeCopied(true);
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
+    setTimeout(() => setCodeCopied(false), 1800);
   };
 
   const handleGeneratePlans = async () => {
@@ -143,13 +145,29 @@ export default function OutingDashboardScreen() {
           </View>
         </View>
 
+        {isHost && outing.status === 'open' && (
+          <View style={[styles.codeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.codeLabel, { color: colors.textBody }]}>ROOM CODE</Text>
+            <View style={styles.codeRow}>
+              <Text style={[styles.codeValue, { color: colors.foreground }]}>{outing.code}</Text>
+              <Pressable
+                style={[styles.copyBtn, { backgroundColor: colors.surfaceWarm }]}
+                onPress={handleCopyCode}
+              >
+                <Feather name={codeCopied ? 'check' : 'copy'} size={14} color={colors.ink} />
+                <Text style={{ color: colors.ink, fontSize: 12, marginLeft: 6, fontFamily: Fonts.sansMedium }}>
+                  {codeCopied ? 'Copied' : 'Copy'}
+                </Text>
+              </Pressable>
+            </View>
+            <Text style={[styles.codeHelp, { color: colors.textMuted }]}>
+              Share this code so friends can join from the home screen.
+            </Text>
+          </View>
+        )}
+
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Group</Text>
-          {isHost && outing.status === 'open' && (
-            <Pressable onPress={() => setShowInviteSheet(!showInviteSheet)}>
-              <Text style={{ color: colors.primary, fontFamily: Fonts.sansMedium }}>Share invites</Text>
-            </Pressable>
-          )}
         </View>
 
         <View style={styles.participantList}>
@@ -176,26 +194,6 @@ export default function OutingDashboardScreen() {
             );
           })}
         </View>
-
-        {showInviteSheet && isHost && (
-          <View style={[styles.inviteSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.inviteTitle, { color: colors.cardForeground }]}>Invite links</Text>
-            {outingParticipants.filter(p => !p.isHost).map(p => (
-              <View key={p.id} style={styles.inviteRow}>
-                <Text style={{ color: colors.cardForeground, flex: 1 }}>{p.displayName}</Text>
-                <Pressable
-                  style={[styles.copyBtn, { backgroundColor: colors.surfaceWarm }]}
-                  onPress={() => handleCopyLink(p.token)}
-                >
-                  <Feather name="copy" size={14} color={colors.ink} />
-                  <Text style={{ color: colors.ink, fontSize: 12, marginLeft: 4, fontFamily: Fonts.sansMedium }}>
-                    Copy link
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        )}
 
       </ScrollView>
 
@@ -341,22 +339,32 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
   },
-  inviteSheet: {
-    marginTop: 24,
+  codeCard: {
     padding: 16,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 24,
   },
-  inviteTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 12,
+  codeLabel: {
+    fontSize: 11,
+    letterSpacing: 0.88,
+    fontFamily: 'DMSans_500Medium',
+    marginBottom: 10,
   },
-  inviteRow: {
+  codeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  codeValue: {
+    fontSize: 32,
+    letterSpacing: 6,
+    fontFamily: 'DMSans_600SemiBold',
+  },
+  codeHelp: {
+    fontSize: 12,
+    fontFamily: 'DMSans_400Regular',
   },
   copyBtn: {
     flexDirection: 'row',

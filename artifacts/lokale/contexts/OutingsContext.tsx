@@ -30,10 +30,15 @@ interface GenerateResult {
   plans: Plan[];
 }
 
+export type JoinResult =
+  | { ok: true; outingId: string; participantId: string }
+  | { ok: false; reason: "not_found" };
+
 interface OutingsContextValue extends OutingsState {
   isLoaded: boolean;
   setActiveParticipant: (id: string | null) => void;
-  createOuting: (outing: Outing, host: Participant, invitees: Participant[]) => void;
+  createOuting: (outing: Outing, host: Participant) => void;
+  joinOutingByCode: (code: string, displayName: string) => JoinResult;
   submitPreferences: (prefs: Preferences) => void;
   withdrawParticipant: (id: string) => void;
   applyGenerateResult: (result: GenerateResult) => void;
@@ -59,6 +64,22 @@ const SEED_DATA: OutingsState = {
   activeParticipantId: null,
 };
 
+// Avoid visually ambiguous characters (no 0/O/1/I/L) so codes are easy to read aloud.
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 6;
+
+export function generateOutingCode(existingCodes: Set<string>): string {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let c = "";
+    for (let i = 0; i < CODE_LENGTH; i++) {
+      c += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    }
+    if (!existingCodes.has(c)) return c;
+  }
+  // Extremely unlikely fallback: append timestamp suffix.
+  return `${CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]}${Date.now().toString(36).toUpperCase().slice(-5)}`;
+}
+
 export function OutingsProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<OutingsState>(SEED_DATA);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -68,7 +89,22 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY).then((data) => {
       if (data) {
         const parsed = JSON.parse(data) as Partial<OutingsState>;
-        setState({ ...SEED_DATA, ...parsed, venuesByOuting: parsed.venuesByOuting ?? {} });
+        const merged: OutingsState = {
+          ...SEED_DATA,
+          ...parsed,
+          venuesByOuting: parsed.venuesByOuting ?? {},
+        };
+        // Backfill room codes for any stored outings that pre-date this field.
+        const existingCodes = new Set(
+          merged.outings.map((o) => o.code).filter((c): c is string => Boolean(c)),
+        );
+        merged.outings = merged.outings.map((o) => {
+          if (o.code) return o;
+          const code = generateOutingCode(existingCodes);
+          existingCodes.add(code);
+          return { ...o, code };
+        });
+        setState(merged);
       }
       hydrated.current = true;
       setIsLoaded(true);
@@ -89,13 +125,56 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
   const setActiveParticipant = (id: string | null) =>
     mutate((prev) => ({ ...prev, activeParticipantId: id }));
 
-  const createOuting = (outing: Outing, host: Participant, invitees: Participant[]) => {
+  const createOuting = (outing: Outing, host: Participant) => {
     mutate((prev) => ({
       ...prev,
       outings: [...prev.outings, outing],
-      participants: [...prev.participants, host, ...invitees],
+      participants: [...prev.participants, host],
       activeParticipantId: host.id,
     }));
+  };
+
+  // Returns synchronously by reading from the latest state via a setState
+  // callback — required so callers can react to the result immediately.
+  const joinOutingByCode = (code: string, displayName: string): JoinResult => {
+    const normalized = code.trim().toUpperCase();
+    const outing = state.outings.find((o) => o.code === normalized);
+    if (!outing) return { ok: false, reason: "not_found" };
+
+    // Re-use this device's existing non-host participant for the outing if one
+    // exists, so repeating the code on the same device never duplicates the
+    // person — regardless of how they re-type their name. Update the stored
+    // display name to whatever they just entered so corrections stick.
+    const existing = state.participants.find(
+      (p) => p.outingId === outing.id && !p.isHost,
+    );
+    if (existing) {
+      const trimmed = displayName.trim();
+      mutate((prev) => ({
+        ...prev,
+        participants: prev.participants.map((p) =>
+          p.id === existing.id && p.displayName !== trimmed
+            ? { ...p, displayName: trimmed }
+            : p,
+        ),
+        activeParticipantId: existing.id,
+      }));
+      return { ok: true, outingId: outing.id, participantId: existing.id };
+    }
+
+    const participant: Participant = {
+      id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      displayName: displayName.trim(),
+      isHost: false,
+      withdrew: false,
+      outingId: outing.id,
+    };
+    mutate((prev) => ({
+      ...prev,
+      participants: [...prev.participants, participant],
+      activeParticipantId: participant.id,
+    }));
+    return { ok: true, outingId: outing.id, participantId: participant.id };
   };
 
   const submitPreferences = (prefs: Preferences) => {
@@ -179,6 +258,7 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
         isLoaded,
         setActiveParticipant,
         createOuting,
+        joinOutingByCode,
         submitPreferences,
         withdrawParticipant,
         applyGenerateResult,

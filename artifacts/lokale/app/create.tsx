@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import * as Haptics from 'expo-haptics';
 import { resolveLocation } from '@workspace/api-client-react';
 
 import { useOutings } from '@/contexts/OutingsContext';
+import { generateOutingCode } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { Fonts } from '@/lib/theme';
 import { Outing, Participant, TimeSegment } from '@/types';
 
 export default function CreateOutingScreen() {
-  const { createOuting } = useOutings();
+  const { createOuting, outings } = useOutings();
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
@@ -23,21 +23,9 @@ export default function CreateOutingScreen() {
   const [timeSegment, setTimeSegment] = useState<TimeSegment>('Afternoon 12p-5p');
 
   const [hostName, setHostName] = useState('');
-  const [inviteeName, setInviteeName] = useState('');
-  const [invitees, setInvitees] = useState<{name: string, id: string}[]>([]);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const handleAddInvitee = () => {
-    if (!inviteeName.trim()) return;
-    setInvitees([...invitees, { name: inviteeName.trim(), id: Date.now().toString() }]);
-    setInviteeName('');
-  };
-
-  const handleRemoveInvitee = (id: string) => {
-    setInvitees(invitees.filter(i => i.id !== id));
-  };
 
   const handleCreate = async () => {
     if (!title.trim() || !locationLabel.trim() || !hostName.trim() || submitting) {
@@ -50,28 +38,18 @@ export default function CreateOutingScreen() {
     try {
       const resolved = await resolveLocation({ query: locationLabel.trim() });
 
+      const outingId = `o_${Date.now()}`;
       const hostId = `p_${Date.now()}`;
       const host: Participant = {
         id: hostId,
         displayName: hostName.trim(),
-        token: `${Date.now()}${Math.random().toString(36).substr(2, 9)}`,
         isHost: true,
         withdrew: false,
-        outingId: '',
+        outingId,
       };
 
-      const newInvitees: Participant[] = invitees.map((inv) => ({
-        id: `p_${inv.id}`,
-        displayName: inv.name,
-        token: `${Date.now()}${Math.random().toString(36).substr(2, 9)}`,
-        isHost: false,
-        withdrew: false,
-        outingId: '',
-      }));
-
-      const outingId = `o_${Date.now()}`;
-      host.outingId = outingId;
-      newInvitees.forEach(inv => inv.outingId = outingId);
+      const existingCodes = new Set(outings.map((o) => o.code).filter(Boolean));
+      const code = generateOutingCode(existingCodes);
 
       const outing: Outing = {
         id: outingId,
@@ -82,13 +60,13 @@ export default function CreateOutingScreen() {
         timeSegment,
         deadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
         hostId,
-        inviteeIds: newInvitees.map(i => i.id),
+        code,
         regenerationsUsed: 0,
         status: 'open',
         createdAt: new Date().toISOString(),
       };
 
-      createOuting(outing, host, newInvitees);
+      createOuting(outing, host);
 
       if (Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -177,9 +155,9 @@ export default function CreateOutingScreen() {
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Who's going?</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>You're the host</Text>
 
-        <Text style={[styles.label, { color: colors.textBody }]}>Your name (host)</Text>
+        <Text style={[styles.label, { color: colors.textBody }]}>Your name</Text>
         <TextInput
           style={[styles.input, { backgroundColor: colors.card, color: colors.foreground, borderColor: colors.border }]}
           placeholder="Enter your name"
@@ -188,36 +166,9 @@ export default function CreateOutingScreen() {
           onChangeText={setHostName}
         />
 
-        <Text style={[styles.label, { color: colors.textBody }]}>Invitees</Text>
-        <View style={styles.inviteeInputContainer}>
-          <TextInput
-            style={[styles.input, styles.inviteeInput, { backgroundColor: colors.card, color: colors.foreground, borderColor: colors.border }]}
-            placeholder="Add a friend's name"
-            placeholderTextColor={colors.textMuted}
-            value={inviteeName}
-            onChangeText={setInviteeName}
-            onSubmitEditing={handleAddInvitee}
-          />
-          <Pressable
-            style={[styles.addButton, { backgroundColor: colors.secondary }]}
-            onPress={handleAddInvitee}
-          >
-            <Feather name="plus" size={20} color={colors.secondaryForeground} />
-          </Pressable>
-        </View>
-
-        {invitees.length > 0 && (
-          <View style={styles.inviteeList}>
-            {invitees.map((inv) => (
-              <View key={inv.id} style={[styles.inviteeChip, { backgroundColor: colors.surfaceWarm }]}>
-                <Text style={{ color: colors.ink, marginRight: 8 }}>{inv.name}</Text>
-                <Pressable onPress={() => handleRemoveInvitee(inv.id)}>
-                  <Feather name="x" size={16} color={colors.textBody} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        )}
+        <Text style={[styles.helperText, { color: colors.textMuted, marginTop: 0 }]}>
+          We'll generate a room code after you create the outing. Share it so friends can join.
+        </Text>
 
         {submitError && (
           <Text style={{ color: colors.destructive, marginTop: 8, fontFamily: Fonts.sansRegular }}>
@@ -296,35 +247,6 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     marginVertical: 24,
-  },
-  inviteeInputContainer: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  inviteeInput: {
-    flex: 1,
-    marginBottom: 0,
-  },
-  addButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inviteeList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 20,
-  },
-  inviteeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
   },
   footer: {
     position: 'absolute',

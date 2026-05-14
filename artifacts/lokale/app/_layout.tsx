@@ -65,8 +65,8 @@ function RootLayoutNav() {
       <Stack.Screen name="outing/[id]/plans" options={{ title: "Vote on a plan" }} />
       <Stack.Screen name="outing/[id]/results" options={{ title: "Results" }} />
       <Stack.Screen
-        name="invite/[token]"
-        options={{ headerShown: false, presentation: "modal" }}
+        name="join"
+        options={{ title: "Join with code", presentation: "modal" }}
       />
     </Stack>
   );

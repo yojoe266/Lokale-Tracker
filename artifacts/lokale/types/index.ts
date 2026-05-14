@@ -15,7 +15,7 @@ export interface Outing {
   timeSegment: TimeSegment;
   deadline: string; // ISO
   hostId: string;
-  inviteeIds: string[];
+  code: string;
   regenerationsUsed: number;
   status: OutingStatus;
   createdAt: string; // ISO
@@ -24,7 +24,6 @@ export interface Outing {
 export interface Participant {
   id: string;
   displayName: string;
-  token: string;
   isHost: boolean;
   withdrew: boolean;
   outingId: string;
