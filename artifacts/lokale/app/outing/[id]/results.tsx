@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -32,20 +32,29 @@ export default function ResultsScreen() {
     );
   }
 
+  // Count votes
   const voteCounts: Record<string, number> = {};
   outingPlans.forEach(p => voteCounts[p.id] = 0);
   outingVotes.forEach(v => voteCounts[v.planId]++);
 
+  // Sort plans by vote count
   const sortedPlans = [...outingPlans].sort((a, b) => voteCounts[b.id] - voteCounts[a.id]);
+
   const winningPlan = sortedPlans[0];
   const runnerUpPlan = sortedPlans.length > 1 && voteCounts[sortedPlans[1].id] > 0 ? sortedPlans[1] : null;
+
   const isTie = sortedPlans.length > 1 && voteCounts[sortedPlans[0].id] === voteCounts[sortedPlans[1].id] && voteCounts[sortedPlans[0].id] > 0;
+
   const winningAttraction = VENUES.find(v => v.id === winningPlan?.attractionId);
   const winningFood = VENUES.find(v => v.id === winningPlan?.foodId);
 
   const handleSurvey = (response: SurveyResponse["response"]) => {
     if (!activeParticipantId) return;
-    submitSurvey({ outingId: id, participantId: activeParticipantId, response });
+    submitSurvey({
+      outingId: id,
+      participantId: activeParticipantId,
+      response
+    });
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
@@ -54,17 +63,18 @@ export default function ResultsScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
+        
         <View style={styles.header}>
-          <Image source={require("@assets/lokale-logo_1778782397122.png")} style={styles.logo} resizeMode="contain" />
           <Text style={[styles.title, { color: colors.foreground }]}>Your plan.</Text>
-          <Text style={[styles.subtitle, { color: colors.textBody }]}> 
+          <Text style={[styles.subtitle, { color: colors.textBody }]}>
             {voteCounts[winningPlan.id]} of {outingParticipants.length} voted for this one.
             {isTie && " It was a tie — the host's first pick decided it."}
           </Text>
         </View>
 
         <Text style={[styles.sectionTitle, { color: colors.primary }]}>THE PLAN</Text>
-        <View style={[styles.winnerCard, { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5 }]}> 
+        <View style={[styles.winnerCard, { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5 }]}>
+
           {winningAttraction && (
             <View style={styles.venueSection}>
               <Text style={[styles.venueType, { color: colors.primary }]}>ACTIVITY</Text>
@@ -82,12 +92,13 @@ export default function ResultsScreen() {
               <Text style={[styles.venueDesc, { color: colors.textBody }]}>{winningFood.description}</Text>
             </View>
           )}
+
         </View>
 
         {runnerUpPlan && (
           <View style={{ marginTop: 24 }}>
             <Text style={[styles.sectionTitle, { color: colors.textBody }]}>RUNNER UP — {voteCounts[runnerUpPlan.id]} VOTES</Text>
-            <View style={[styles.runnerUpCard, { backgroundColor: colors.surfaceWarm }]}> 
+            <View style={[styles.runnerUpCard, { backgroundColor: colors.surfaceWarm }]}>
               <Text style={{ color: colors.ink, fontFamily: Fonts.sansMedium }}>
                 {VENUES.find(v => v.id === runnerUpPlan.attractionId)?.name} + {VENUES.find(v => v.id === runnerUpPlan.foodId)?.name}
               </Text>
@@ -128,6 +139,7 @@ export default function ResultsScreen() {
             })}
           </View>
         </View>
+
       </ScrollView>
     </View>
   );
@@ -137,11 +149,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     marginBottom: 24,
-  },
-  logo: {
-    width: 180,
-    height: 45,
-    marginBottom: 12,
   },
   title: {
     fontSize: 40,
