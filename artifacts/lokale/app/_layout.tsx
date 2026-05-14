@@ -10,13 +10,14 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
-import { Text } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Logo } from "@/components/Logo";
 import { OutingsProvider } from "@/contexts/OutingsContext";
 import { useColors } from "@/hooks/useColors";
 import { configureApi } from "@/lib/api";
@@ -47,16 +48,17 @@ function RootLayoutNav() {
         headerStyle: { backgroundColor: colors.background },
         headerTitleStyle: { fontFamily: Fonts.sansMedium, fontSize: 17 },
         headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "My outings" }} />
+      <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen
         name="create"
         options={{ title: "New outing", presentation: "modal" }}
       />
       <Stack.Screen
         name="outing/[id]/index"
-        options={{ title: "Outing", headerBackTitle: "Outings" }}
+        options={{ title: "", headerBackTitle: "Outings" }}
       />
       <Stack.Screen
         name="outing/[id]/preferences"
@@ -72,6 +74,22 @@ function RootLayoutNav() {
   );
 }
 
+function BrandedLoadingScreen() {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.background,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Logo height={48} usePng />
+    </View>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     DMSans_400Regular,
@@ -80,13 +98,20 @@ export default function RootLayout() {
     DMSerifDisplay_400Regular,
   });
 
+  const [minDelayElapsed, setMinDelayElapsed] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setMinDelayElapsed(true), 350);
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     if (fontsLoaded || fontError) {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
+  const ready = (fontsLoaded || !!fontError) && minDelayElapsed;
 
   return (
     <SafeAreaProvider>
@@ -95,7 +120,7 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <KeyboardProvider>
               <OutingsProvider>
-                <RootLayoutNav />
+                {ready ? <RootLayoutNav /> : <BrandedLoadingScreen />}
               </OutingsProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>

@@ -199,6 +199,142 @@ export default function OutingDashboardScreen() {
         )}
 
         <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Next steps</Text>
+        </View>
+
+        {(() => {
+          const prefsDone = hasSubmitted;
+          const plansGenerated = outing.regenerationsUsed > 0;
+          const isClosed = outing.status === 'closed';
+          const isRevealed = outing.status === 'revealed';
+
+          type StepState = 'done' | 'active' | 'locked';
+          const steps: Array<{
+            key: string;
+            label: string;
+            help: string;
+            state: StepState;
+            onPress?: () => void;
+          }> = [
+            {
+              key: 'prefs',
+              label: 'Set your preferences',
+              help: prefsDone ? 'Submitted' : 'Tell the group what you want',
+              state: prefsDone ? 'done' : outing.status === 'open' ? 'active' : 'locked',
+              onPress:
+                outing.status === 'open'
+                  ? () => router.push(`/outing/${id}/preferences`)
+                  : undefined,
+            },
+            {
+              key: 'generate',
+              label: isHost ? 'Generate plan options' : 'Wait for the host to generate plans',
+              help: isHost
+                ? plansGenerated
+                  ? 'Plans ready for the group'
+                  : canGenerate
+                    ? 'Ready when you are'
+                    : `Need ${Math.max(0, 2 - prefsSubmittedCount)} more preferences`
+                : plansGenerated
+                  ? 'Plans ready'
+                  : 'The host will start this once enough people are in',
+              state: plansGenerated
+                ? 'done'
+                : isHost && canGenerate && outing.status === 'open'
+                  ? 'active'
+                  : 'locked',
+              onPress: isHost && canGenerate && outing.status === 'open' && !plansGenerated
+                ? handleGeneratePlans
+                : undefined,
+            },
+            {
+              key: 'vote',
+              label: 'Vote on a plan',
+              help: isRevealed
+                ? 'Voting closed'
+                : isClosed
+                  ? 'Pick the one you would actually go to'
+                  : 'Available once plans are generated',
+              state: isRevealed ? 'done' : isClosed ? 'active' : 'locked',
+              onPress: isClosed || isRevealed ? () => router.push(`/outing/${id}/plans`) : undefined,
+            },
+            {
+              key: 'reveal',
+              label: isHost ? 'Reveal the results' : 'See the winning plan',
+              help: isRevealed
+                ? 'Revealed to the group'
+                : isClosed
+                  ? isHost
+                    ? 'Share the result with everyone'
+                    : 'The host will reveal soon'
+                  : 'Locked until voting opens',
+              state: isRevealed ? 'done' : isClosed ? 'active' : 'locked',
+              onPress: isRevealed
+                ? () => router.push(`/outing/${id}/results`)
+                : isClosed && isHost
+                  ? handleReveal
+                  : undefined,
+            },
+          ];
+
+          return (
+            <View style={[styles.stepsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {steps.map((step, idx) => {
+                const isLast = idx === steps.length - 1;
+                const stateBg =
+                  step.state === 'done'
+                    ? colors.secondary
+                    : step.state === 'active'
+                      ? colors.background
+                      : colors.surfaceWarm;
+                const stateBorder =
+                  step.state === 'active' ? colors.primary : 'transparent';
+                const labelColor =
+                  step.state === 'locked' ? colors.textMuted : colors.foreground;
+                const helpColor = colors.textBody;
+                const tappable = !!step.onPress;
+
+                return (
+                  <Pressable
+                    key={step.key}
+                    onPress={step.onPress}
+                    disabled={!tappable}
+                    style={[
+                      styles.stepRow,
+                      !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.stepBullet,
+                        { backgroundColor: stateBg, borderColor: stateBorder, borderWidth: step.state === 'active' ? 2 : 0 },
+                      ]}
+                    >
+                      {step.state === 'done' ? (
+                        <Feather name="check" size={14} color={colors.secondaryForeground} />
+                      ) : step.state === 'locked' ? (
+                        <Feather name="lock" size={12} color={colors.textMuted} />
+                      ) : (
+                        <Text style={{ color: colors.primary, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
+                          {idx + 1}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={styles.stepBody}>
+                      <Text style={[styles.stepLabel, { color: labelColor }]}>{step.label}</Text>
+                      <Text style={[styles.stepHelp, { color: helpColor }]}>{step.help}</Text>
+                    </View>
+                    {tappable && (
+                      <Feather name="chevron-right" size={18} color={colors.textMuted} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          );
+        })()}
+
+        <View style={[styles.sectionHeader, { marginTop: 24 }]}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Group</Text>
         </View>
 
@@ -318,12 +454,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontSize: 28,
-    lineHeight: 32,
-    letterSpacing: -0.14,
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: -0.32,
     flex: 1,
     marginRight: 16,
-    fontFamily: 'DMSans_600SemiBold',
+    fontFamily: 'DMSerifDisplay_400Regular',
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -391,6 +527,35 @@ const styles = StyleSheet.create({
   kebabBtn: {
     padding: 4,
     marginLeft: 4,
+  },
+  stepsCard: {
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  stepBullet: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBody: { flex: 1 },
+  stepLabel: {
+    fontSize: 15,
+    fontFamily: 'DMSans_500Medium',
+    marginBottom: 2,
+  },
+  stepHelp: {
+    fontSize: 13,
+    fontFamily: 'DMSans_400Regular',
   },
   codeCard: {
     padding: 16,

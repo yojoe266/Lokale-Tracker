@@ -54,7 +54,7 @@ export default function JoinScreen() {
         }}
         bottomOffset={100}
       >
-        <View style={{ marginBottom: 16 }}>
+        <View style={styles.brandHeader}>
           <Logo height={32} />
         </View>
         <Text style={[styles.title, { color: colors.foreground }]}>Join an outing</Text>
@@ -123,17 +123,20 @@ export default function JoinScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  brandHeader: { alignItems: 'center', marginTop: 8, marginBottom: 24 },
   title: {
     fontSize: 28,
     lineHeight: 32,
     letterSpacing: -0.14,
     fontFamily: 'DMSans_600SemiBold',
     marginBottom: 8,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
     marginBottom: 24,
     fontFamily: Fonts.sansRegular,
+    textAlign: 'center',
   },
   label: {
     fontSize: 12,

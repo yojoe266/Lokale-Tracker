@@ -68,6 +68,7 @@ export default function ResultsScreen() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
         
         <View style={styles.header}>
+          <Text style={[styles.eyebrow, { color: colors.primary }]}>The group chose</Text>
           <Text style={[styles.title, { color: colors.foreground }]}>Your plan.</Text>
           <Text style={[styles.subtitle, { color: colors.textBody }]}>
             {voteCounts[winningPlan.id]} of {outingParticipants.length} voted for this one.
@@ -152,6 +153,13 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     marginBottom: 24,
+    alignItems: 'center',
+  },
+  eyebrow: {
+    fontSize: 11,
+    letterSpacing: 0.88,
+    fontFamily: 'DMSans_500Medium',
+    marginBottom: 8,
   },
   title: {
     fontSize: 40,
@@ -163,6 +171,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 15,
     lineHeight: 23,
+    textAlign: 'center',
   },
   sectionTitle: {
     fontSize: 11,

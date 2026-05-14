@@ -22,6 +22,9 @@ export default function PlansScreen() {
   const outing = outings.find(o => o.id === id);
   const outingPlans = plans.filter(p => p.outingId === id && p.generationRound === outing?.regenerationsUsed);
   const myVote = votes.find(v => v.participantId === activeParticipantId && outingPlans.some(p => p.id === v.planId));
+  const voteCounts: Record<string, number> = {};
+  outingPlans.forEach(p => { voteCounts[p.id] = 0; });
+  votes.forEach(v => { if (voteCounts[v.planId] !== undefined) voteCounts[v.planId]++; });
 
   if (!outing || outingPlans.length === 0) {
     return (
@@ -77,6 +80,14 @@ export default function PlansScreen() {
           const myAttractionReaction = reactions.find(r => r.participantId === activeParticipantId && r.venueId === plan.attractionId)?.value;
           const myFoodReaction = reactions.find(r => r.participantId === activeParticipantId && r.venueId === plan.foodId)?.value;
 
+          const aPrice = attraction?.priceLevel ?? 0;
+          const fPrice = food?.priceLevel ?? 0;
+          const combinedPrice = Math.max(aPrice, fPrice) || 1;
+          const tally = voteCounts[plan.id] ?? 0;
+          const vibeSet = Array.from(
+            new Set([...(attraction?.vibes ?? []), ...(food?.vibes ?? [])]),
+          ).slice(0, 3);
+
           return (
             <View
               key={plan.id}
@@ -91,14 +102,39 @@ export default function PlansScreen() {
             >
               <View style={styles.planHeader}>
                 <Text style={[styles.planTitle, { color: colors.cardForeground }]}>Plan {index + 1}</Text>
-                {plan.accessibilityFlag === 'unconfirmed' && (
-                  <View style={[styles.warningBadge, { backgroundColor: colors.destructive + '20' }]}>
-                    <Text style={{ color: colors.destructive, fontSize: 10, fontFamily: Fonts.sansMedium, letterSpacing: 0.4 }}>
-                      Unconfirmed accessibility
-                    </Text>
+                <View style={[styles.tallyChip, { backgroundColor: colors.surfaceWarm }]}>
+                  <Feather name="users" size={11} color={colors.ink} />
+                  <Text style={[styles.tallyText, { color: colors.ink }]}>
+                    {tally} {tally === 1 ? 'vote' : 'votes'}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.metaRow}>
+                <Text style={[styles.priceText, { color: colors.textBody }]}>
+                  {'$'.repeat(combinedPrice)}
+                </Text>
+                {vibeSet.length > 0 && (
+                  <View style={styles.vibeRow}>
+                    {vibeSet.map(v => (
+                      <View
+                        key={v}
+                        style={[styles.vibeTag, { backgroundColor: colors.primary50 }]}
+                      >
+                        <Text style={[styles.vibeTagText, { color: colors.ink }]}>{v}</Text>
+                      </View>
+                    ))}
                   </View>
                 )}
               </View>
+
+              {plan.accessibilityFlag === 'unconfirmed' && (
+                <View style={[styles.warningBadge, { backgroundColor: colors.surfaceWarm, alignSelf: 'flex-start', marginBottom: 12 }]}>
+                  <Text style={{ color: colors.destructive, fontSize: 10, fontFamily: Fonts.sansMedium, letterSpacing: 0.4 }}>
+                    Unconfirmed accessibility
+                  </Text>
+                </View>
+              )}
 
               {/* Attraction */}
               {attraction && (
@@ -213,6 +249,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
+  },
+  tallyChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  tallyText: {
+    fontSize: 12,
+    fontFamily: 'DMSans_500Medium',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 16,
+    flexWrap: 'wrap',
+  },
+  priceText: {
+    fontSize: 14,
+    fontFamily: 'DMSans_500Medium',
+    letterSpacing: 1,
+  },
+  vibeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
+  },
+  vibeTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  vibeTagText: {
+    fontSize: 11,
+    fontFamily: 'DMSans_500Medium',
   },
   venueSection: {
     marginBottom: 8,

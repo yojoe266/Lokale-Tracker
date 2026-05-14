@@ -9,9 +9,9 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/icon.png",
+      "image": "./assets/images/logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#fdfbf7"
+      "backgroundColor": "#FBF4EC"
     },
     "ios": {
       "supportsTablet": false,

@@ -6,6 +6,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import * as Haptics from 'expo-haptics';
 import { resolveLocation } from '@workspace/api-client-react';
 
+import { Logo } from '@/components/Logo';
 import { useOutings } from '@/contexts/OutingsContext';
 import { generateOutingCode } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
@@ -95,6 +96,9 @@ export default function CreateOutingScreen() {
         }}
         bottomOffset={100}
       >
+        <View style={styles.brandHeader}>
+          <Logo height={28} />
+        </View>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>The basics</Text>
 
         <Text style={[styles.label, { color: colors.textBody }]}>Outing title</Text>
@@ -204,6 +208,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  brandHeader: { alignItems: 'center', marginBottom: 24, marginTop: 4 },
   sectionTitle: {
     fontSize: 22,
     lineHeight: 26,

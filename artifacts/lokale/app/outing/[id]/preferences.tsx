@@ -76,8 +76,13 @@ export default function PreferencesScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
-        
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Budget</Text>
+
+        <Text style={[styles.lede, { color: colors.textBody }]}>
+          Tell the host what works for you. The group needs at least two people's preferences to generate plans.
+        </Text>
+
+        <Text style={[styles.overline, { color: colors.textMuted }]}>Budget</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>How much do you want to spend?</Text>
         <View style={styles.chipRow}>
           {BUDGET_OPTIONS.map(b => {
             const sel = budget === b;
@@ -100,7 +105,8 @@ export default function PreferencesScreen() {
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Vibes (max 3)</Text>
+        <Text style={[styles.overline, { color: colors.textMuted, marginTop: 28 }]}>Vibes</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Pick up to three vibes</Text>
         <View style={styles.chipRow}>
           {VIBES_OPTIONS.map(v => {
             const sel = vibes.includes(v);
@@ -123,7 +129,8 @@ export default function PreferencesScreen() {
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Dietary requirements</Text>
+        <Text style={[styles.overline, { color: colors.textMuted, marginTop: 28 }]}>Dietary</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Anything we should avoid?</Text>
         <View style={styles.chipRow}>
           {DIETARY_OPTIONS.map(d => {
             const sel = dietary.includes(d);
@@ -146,7 +153,8 @@ export default function PreferencesScreen() {
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Accessibility needs</Text>
+        <Text style={[styles.overline, { color: colors.textMuted, marginTop: 28 }]}>Accessibility</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Accessibility needs</Text>
         <View style={styles.chipRow}>
           {ACCESSIBILITY_OPTIONS.map(a => {
             const sel = accessibility.includes(a);
@@ -169,7 +177,8 @@ export default function PreferencesScreen() {
           })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 24 }]}>Max travel time</Text>
+        <Text style={[styles.overline, { color: colors.textMuted, marginTop: 28 }]}>Travel</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Max travel time</Text>
         <View style={styles.chipRow}>
           {TRAVEL_OPTIONS.map(t => {
             const sel = maxTravelMin === t;
@@ -205,6 +214,19 @@ export default function PreferencesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  lede: {
+    fontSize: 14,
+    lineHeight: 21,
+    marginBottom: 24,
+    fontFamily: 'DMSans_400Regular',
+  },
+  overline: {
+    fontSize: 11,
+    lineHeight: 13,
+    letterSpacing: 0.88,
+    fontFamily: 'DMSans_500Medium',
+    marginBottom: 6,
+  },
   sectionTitle: {
     fontSize: 17,
     lineHeight: 22,
