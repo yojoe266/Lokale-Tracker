@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { Image, View, Text, StyleSheet, Pressable } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,7 +29,7 @@ export default function InviteScreen() {
 
   if (error || !participant || !outing) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+      <View style={[styles.container, { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24 }]}> 
         <Text style={{ color: colors.foreground, fontSize: 17, fontFamily: Fonts.sansMedium, textAlign: 'center' }}>
           That invite link isn't valid anymore.
         </Text>
@@ -49,16 +49,17 @@ export default function InviteScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}> 
       <View style={styles.content}>
-        <Text style={[styles.greeting, { color: colors.textBody }]}>
+        <Image source={{ uri: "/lokale-logo.png" }} style={styles.logo} resizeMode="contain" />
+        <Text style={[styles.greeting, { color: colors.textBody }]}> 
           Hi {participant.displayName},
         </Text>
-        <Text style={[styles.title, { color: colors.foreground }]}>
+        <Text style={[styles.title, { color: colors.foreground }]}> 
           You're invited to {outing.title}.
         </Text>
 
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}> 
           <Text style={[styles.cardLabel, { color: colors.textBody }]}>LOCATION</Text>
           <Text style={[styles.cardValue, { color: colors.cardForeground }]}>{outing.locationLabel}</Text>
 
@@ -83,6 +84,12 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 24,
     justifyContent: 'center',
+  },
+  logo: {
+    width: 260,
+    height: 64,
+    marginBottom: 20,
+    alignSelf: 'flex-start',
   },
   greeting: {
     fontSize: 15,

@@ -1,3 +1,4 @@
+import { Image } from "react-native";
 import { useRouter } from "expo-router";
 import { StyleSheet, Text, View, FlatList, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -46,20 +47,24 @@ export default function HomeScreen() {
           </Text>
         </View>
       </View>
-      <Text style={[styles.cardLocation, { color: colors.textBody }]}>
+      <Text style={[styles.cardLocation, { color: colors.textBody }]}> 
         <Feather name="map-pin" size={14} /> {item.locationLabel}
       </Text>
-      <Text style={[styles.cardLocation, { color: colors.textBody }]}>
+      <Text style={[styles.cardLocation, { color: colors.textBody }]}> 
         <Feather name="clock" size={14} /> {item.timeSegment}
       </Text>
     </Pressable>
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
+    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}> 
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Lokale</Text>
-        <Text style={[styles.subtitle, { color: colors.textBody }]}>
+        <Image
+          source={{ uri: "/lokale-logo.png" }}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <Text style={[styles.subtitle, { color: colors.textBody }]}> 
           Welcome back, {activeParticipant?.displayName || 'Guest'}
         </Text>
       </View>
@@ -103,7 +108,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 20 },
-  title: { fontSize: 40, lineHeight: 42, letterSpacing: -0.4, fontFamily: Fonts.serif },
+  logo: { width: 280, height: 70, marginBottom: 4 },
   subtitle: { fontSize: 15, marginTop: 4 },
   listContent: { padding: 20, paddingBottom: 100 },
   card: {
