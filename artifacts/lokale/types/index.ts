@@ -1,11 +1,17 @@
 export type TimeSegment = "Morning 8a-12p" | "Afternoon 12p-5p" | "Evening 5p-12a";
 export type OutingStatus = "open" | "closed" | "revealed";
 
+export interface Coord {
+  lat: number;
+  lng: number;
+}
+
 export interface Outing {
   id: string;
   title: string;
   description: string;
   locationLabel: string;
+  coord?: Coord;
   timeSegment: TimeSegment;
   deadline: string; // ISO
   hostId: string;
@@ -83,6 +89,5 @@ export interface Venue {
     evening: boolean;
   };
   dietary?: string[];
-  distanceMin: number;
   description: string;
 }

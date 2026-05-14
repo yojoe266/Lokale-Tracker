@@ -7,3 +7,13 @@
  */
 
 export * from "./healthStatus";
+export * from "./resolvedLocation";
+export * from "./resolveLocationParams";
+export * from "./searchVenuesParams";
+export * from "./searchVenuesTimeSegment";
+export * from "./venue";
+export * from "./venueAccessibility";
+export * from "./venueOpeningHours";
+export * from "./venuePriceLevel";
+export * from "./venuesResult";
+export * from "./venueType";

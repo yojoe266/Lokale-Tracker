@@ -8,12 +8,12 @@ import * as Haptics from 'expo-haptics';
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { Fonts } from '@/lib/theme';
-import { VENUES } from '@/data/venues';
 import { SurveyResponse } from '@/types';
 
 export default function ResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { outings, plans, votes, participants, activeParticipantId, submitSurvey, surveys } = useOutings();
+  const { outings, plans, votes, participants, activeParticipantId, submitSurvey, surveys, venuesByOuting } = useOutings();
+  const venues = id ? (venuesByOuting[id] ?? []) : [];
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
@@ -45,8 +45,8 @@ export default function ResultsScreen() {
 
   const isTie = sortedPlans.length > 1 && voteCounts[sortedPlans[0].id] === voteCounts[sortedPlans[1].id] && voteCounts[sortedPlans[0].id] > 0;
 
-  const winningAttraction = VENUES.find(v => v.id === winningPlan?.attractionId);
-  const winningFood = VENUES.find(v => v.id === winningPlan?.foodId);
+  const winningAttraction = venues.find(v => v.id === winningPlan?.attractionId);
+  const winningFood = venues.find(v => v.id === winningPlan?.foodId);
 
   const handleSurvey = (response: SurveyResponse["response"]) => {
     if (!activeParticipantId) return;
@@ -100,7 +100,7 @@ export default function ResultsScreen() {
             <Text style={[styles.sectionTitle, { color: colors.textBody }]}>RUNNER UP — {voteCounts[runnerUpPlan.id]} VOTES</Text>
             <View style={[styles.runnerUpCard, { backgroundColor: colors.surfaceWarm }]}>
               <Text style={{ color: colors.ink, fontFamily: Fonts.sansMedium }}>
-                {VENUES.find(v => v.id === runnerUpPlan.attractionId)?.name} + {VENUES.find(v => v.id === runnerUpPlan.foodId)?.name}
+                {venues.find(v => v.id === runnerUpPlan.attractionId)?.name} + {venues.find(v => v.id === runnerUpPlan.foodId)?.name}
               </Text>
             </View>
           </View>

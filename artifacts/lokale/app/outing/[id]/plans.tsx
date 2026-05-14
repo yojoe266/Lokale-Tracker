@@ -8,11 +8,11 @@ import * as Haptics from 'expo-haptics';
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { Fonts } from '@/lib/theme';
-import { VENUES } from '@/data/venues';
 
 export default function PlansScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { outings, plans, votes, reactions, activeParticipantId, submitVote, submitReaction } = useOutings();
+  const { outings, plans, votes, reactions, activeParticipantId, submitVote, submitReaction, venuesByOuting } = useOutings();
+  const venues = id ? (venuesByOuting[id] ?? []) : [];
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
@@ -67,8 +67,8 @@ export default function PlansScreen() {
         </Text>
 
         {outingPlans.map((plan, index) => {
-          const attraction = VENUES.find(v => v.id === plan.attractionId);
-          const food = VENUES.find(v => v.id === plan.foodId);
+          const attraction = venues.find(v => v.id === plan.attractionId);
+          const food = venues.find(v => v.id === plan.foodId);
           const isSelected = myVote?.planId === plan.id;
 
           const myAttractionReaction = reactions.find(r => r.participantId === activeParticipantId && r.venueId === plan.attractionId)?.value;

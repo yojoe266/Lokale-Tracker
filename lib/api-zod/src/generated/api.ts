@@ -14,3 +14,89 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Resolve a free-text location to coordinates
+ */
+
+export const ResolveLocationQueryParams = zod.object({
+  query: zod.coerce.string().min(1),
+});
+
+export const ResolveLocationResponse = zod.object({
+  label: zod.string(),
+  lat: zod.number(),
+  lng: zod.number(),
+});
+
+/**
+ * @summary Fetch attractions and food venues near a coordinate
+ */
+export const searchVenuesQueryLatMin = -90;
+export const searchVenuesQueryLatMax = 90;
+
+export const searchVenuesQueryLngMin = -180;
+export const searchVenuesQueryLngMax = 180;
+
+export const SearchVenuesQueryParams = zod.object({
+  lat: zod.coerce
+    .number()
+    .min(searchVenuesQueryLatMin)
+    .max(searchVenuesQueryLatMax),
+  lng: zod.coerce
+    .number()
+    .min(searchVenuesQueryLngMin)
+    .max(searchVenuesQueryLngMax),
+  timeSegment: zod.enum(["Morning", "Afternoon", "Evening"]),
+});
+
+export const SearchVenuesResponse = zod.object({
+  attractions: zod.array(
+    zod.object({
+      id: zod.string(),
+      name: zod.string(),
+      type: zod.enum(["attraction", "food"]),
+      categories: zod.array(zod.string()),
+      neighborhood: zod.string(),
+      address: zod.string(),
+      vibes: zod.array(zod.string()),
+      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
+      accessibility: zod.object({
+        wheelchair: zod.boolean().nullable(),
+        stepFree: zod.boolean().nullable(),
+        quietSpace: zod.boolean().nullable(),
+      }),
+      openingHours: zod.object({
+        morning: zod.boolean(),
+        afternoon: zod.boolean(),
+        evening: zod.boolean(),
+      }),
+      dietary: zod.array(zod.string()),
+      description: zod.string(),
+    }),
+  ),
+  foods: zod.array(
+    zod.object({
+      id: zod.string(),
+      name: zod.string(),
+      type: zod.enum(["attraction", "food"]),
+      categories: zod.array(zod.string()),
+      neighborhood: zod.string(),
+      address: zod.string(),
+      vibes: zod.array(zod.string()),
+      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
+      accessibility: zod.object({
+        wheelchair: zod.boolean().nullable(),
+        stepFree: zod.boolean().nullable(),
+        quietSpace: zod.boolean().nullable(),
+      }),
+      openingHours: zod.object({
+        morning: zod.boolean(),
+        afternoon: zod.boolean(),
+        evening: zod.boolean(),
+      }),
+      dietary: zod.array(zod.string()),
+      description: zod.string(),
+    }),
+  ),
+});

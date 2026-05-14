@@ -19,7 +19,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { OutingsProvider } from "@/contexts/OutingsContext";
 import { useColors } from "@/hooks/useColors";
+import { configureApi } from "@/lib/api";
 import { Fonts } from "@/lib/theme";
+
+configureApi();
 
 SplashScreen.preventAutoHideAsync();
 

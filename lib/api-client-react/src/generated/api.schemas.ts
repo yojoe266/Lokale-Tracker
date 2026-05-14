@@ -8,3 +8,87 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ResolvedLocation {
+  label: string;
+  lat: number;
+  lng: number;
+}
+
+export interface VenueAccessibility {
+  wheelchair: boolean | null;
+  stepFree: boolean | null;
+  quietSpace: boolean | null;
+}
+
+export interface VenueOpeningHours {
+  morning: boolean;
+  afternoon: boolean;
+  evening: boolean;
+}
+
+export type VenueType = (typeof VenueType)[keyof typeof VenueType];
+
+export const VenueType = {
+  attraction: "attraction",
+  food: "food",
+} as const;
+
+export type VenuePriceLevel =
+  (typeof VenuePriceLevel)[keyof typeof VenuePriceLevel];
+
+export const VenuePriceLevel = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+  NUMBER_3: 3,
+} as const;
+
+export interface Venue {
+  id: string;
+  name: string;
+  type: VenueType;
+  categories: string[];
+  neighborhood: string;
+  address: string;
+  vibes: string[];
+  priceLevel: VenuePriceLevel;
+  accessibility: VenueAccessibility;
+  openingHours: VenueOpeningHours;
+  dietary: string[];
+  description: string;
+}
+
+export interface VenuesResult {
+  attractions: Venue[];
+  foods: Venue[];
+}
+
+export type ResolveLocationParams = {
+  /**
+   * @minLength 1
+   */
+  query: string;
+};
+
+export type SearchVenuesParams = {
+  /**
+   * @minimum -90
+   * @maximum 90
+   */
+  lat: number;
+  /**
+   * @minimum -180
+   * @maximum 180
+   */
+  lng: number;
+  timeSegment: SearchVenuesTimeSegment;
+};
+
+export type SearchVenuesTimeSegment =
+  (typeof SearchVenuesTimeSegment)[keyof typeof SearchVenuesTimeSegment];
+
+export const SearchVenuesTimeSegment = {
+  Morning: "Morning",
+  Afternoon: "Afternoon",
+  Evening: "Evening",
+} as const;

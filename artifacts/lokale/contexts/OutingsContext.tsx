@@ -1,6 +1,15 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Outing, Participant, Preferences, Plan, Vote, Reaction, SurveyResponse } from "../types";
+import {
+  Outing,
+  Participant,
+  Preferences,
+  Plan,
+  Vote,
+  Reaction,
+  SurveyResponse,
+  Venue,
+} from "../types";
 
 interface OutingsState {
   outings: Outing[];
@@ -10,169 +19,157 @@ interface OutingsState {
   votes: Vote[];
   reactions: Reaction[];
   surveys: SurveyResponse[];
+  /** Map of outingId → cached venues fetched from the api-server. */
+  venuesByOuting: Record<string, Venue[]>;
   activeParticipantId: string | null;
+}
+
+interface GenerateResult {
+  outingId: string;
+  venues: Venue[];
+  plans: Plan[];
 }
 
 interface OutingsContextValue extends OutingsState {
   isLoaded: boolean;
   setActiveParticipant: (id: string | null) => void;
   createOuting: (outing: Outing, host: Participant, invitees: Participant[]) => void;
-  updateOutingStatus: (id: string, status: Outing["status"]) => void;
-  incrementRegenerations: (id: string) => void;
   submitPreferences: (prefs: Preferences) => void;
   withdrawParticipant: (id: string) => void;
-  setPlans: (plans: Plan[]) => void;
+  applyGenerateResult: (result: GenerateResult) => void;
   submitVote: (vote: Vote) => void;
   submitReaction: (reaction: Reaction) => void;
   submitSurvey: (survey: SurveyResponse) => void;
+  revealResults: (outingId: string) => void;
 }
 
 const OutingsContext = createContext<OutingsContextValue | null>(null);
 
-const STORAGE_KEY = "@lokale_state_v1";
+const STORAGE_KEY = "@lokale_state_v2";
 
 const SEED_DATA: OutingsState = {
-  outings: [
-    {
-      id: "o1",
-      title: "Weekend in SF",
-      description: "Let's explore the city!",
-      locationLabel: "San Francisco",
-      timeSegment: "Afternoon 12p-5p",
-      deadline: new Date(Date.now() + 86400000).toISOString(),
-      hostId: "p1",
-      inviteeIds: ["p2", "p3", "p4"],
-      regenerationsUsed: 0,
-      status: "open",
-      createdAt: new Date().toISOString(),
-    },
-  ],
-  participants: [
-    { id: "p1", displayName: "Alice (Host)", token: "t1", isHost: true, withdrew: false, outingId: "o1" },
-    { id: "p2", displayName: "Bob", token: "t2", isHost: false, withdrew: false, outingId: "o1" },
-    { id: "p3", displayName: "Charlie", token: "t3", isHost: false, withdrew: false, outingId: "o1" },
-    { id: "p4", displayName: "Diana", token: "t4", isHost: false, withdrew: false, outingId: "o1" },
-  ],
-  preferences: [
-    {
-      participantId: "p2",
-      budget: 2,
-      vibes: ["casual", "trendy"],
-      dietary: ["vegetarian"],
-      accessibility: [],
-      maxTravelMin: 30,
-      vetoIds: [],
-      mustDoIds: [],
-      editedAt: new Date().toISOString(),
-    },
-    {
-      participantId: "p3",
-      budget: 3,
-      vibes: ["upscale", "scenic"],
-      dietary: [],
-      accessibility: ["wheelchair"],
-      maxTravelMin: 45,
-      vetoIds: ["v4"],
-      mustDoIds: ["v2"],
-      editedAt: new Date().toISOString(),
-    },
-  ],
+  outings: [],
+  participants: [],
+  preferences: [],
   plans: [],
   votes: [],
   reactions: [],
   surveys: [],
-  activeParticipantId: "p1", // Default to host
+  venuesByOuting: {},
+  activeParticipantId: null,
 };
 
 export function OutingsProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<OutingsState>(SEED_DATA);
   const [isLoaded, setIsLoaded] = useState(false);
+  const hydrated = useRef(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((data) => {
       if (data) {
-        setState(JSON.parse(data));
-      } else {
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_DATA));
-        setState(SEED_DATA);
+        const parsed = JSON.parse(data) as Partial<OutingsState>;
+        setState({ ...SEED_DATA, ...parsed, venuesByOuting: parsed.venuesByOuting ?? {} });
       }
+      hydrated.current = true;
       setIsLoaded(true);
     });
   }, []);
 
-  const saveState = async (newState: OutingsState) => {
-    setState(newState);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
-  };
+  // Persist after every state change (post-hydration). Keeps writes in sync with
+  // the latest functionally-updated state instead of a captured snapshot.
+  useEffect(() => {
+    if (!hydrated.current) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+  }, [state]);
 
-  const setActiveParticipant = (id: string | null) => saveState({ ...state, activeParticipantId: id });
-  
+  // All mutators use functional updates so back-to-back calls compose correctly
+  // and never overwrite each other with a stale snapshot.
+  const mutate = (updater: (prev: OutingsState) => OutingsState) => setState(updater);
+
+  const setActiveParticipant = (id: string | null) =>
+    mutate((prev) => ({ ...prev, activeParticipantId: id }));
+
   const createOuting = (outing: Outing, host: Participant, invitees: Participant[]) => {
-    saveState({
-      ...state,
-      outings: [...state.outings, outing],
-      participants: [...state.participants, host, ...invitees],
+    mutate((prev) => ({
+      ...prev,
+      outings: [...prev.outings, outing],
+      participants: [...prev.participants, host, ...invitees],
       activeParticipantId: host.id,
-    });
-  };
-
-  const updateOutingStatus = (id: string, status: Outing["status"]) => {
-    saveState({
-      ...state,
-      outings: state.outings.map((o) => (o.id === id ? { ...o, status } : o)),
-    });
-  };
-
-  const incrementRegenerations = (id: string) => {
-    saveState({
-      ...state,
-      outings: state.outings.map((o) => (o.id === id ? { ...o, regenerationsUsed: o.regenerationsUsed + 1 } : o)),
-    });
+    }));
   };
 
   const submitPreferences = (prefs: Preferences) => {
-    saveState({
-      ...state,
-      preferences: [...state.preferences.filter((p) => p.participantId !== prefs.participantId), prefs],
-    });
+    mutate((prev) => ({
+      ...prev,
+      preferences: [
+        ...prev.preferences.filter((p) => p.participantId !== prefs.participantId),
+        prefs,
+      ],
+    }));
   };
 
   const withdrawParticipant = (id: string) => {
-    saveState({
-      ...state,
-      participants: state.participants.map((p) => (p.id === id ? { ...p, withdrew: true } : p)),
-    });
+    mutate((prev) => ({
+      ...prev,
+      participants: prev.participants.map((p) =>
+        p.id === id ? { ...p, withdrew: true } : p,
+      ),
+    }));
   };
 
-  const setPlans = (plans: Plan[]) => {
-    saveState({ ...state, plans: [...state.plans, ...plans] });
+  // One atomic mutation for the generate flow: store fetched venues, append the
+  // new plans, bump regenerationsUsed, and flip the outing into voting.
+  const applyGenerateResult = ({ outingId, venues, plans }: GenerateResult) => {
+    mutate((prev) => ({
+      ...prev,
+      venuesByOuting: { ...prev.venuesByOuting, [outingId]: venues },
+      plans: [...prev.plans, ...plans],
+      outings: prev.outings.map((o) =>
+        o.id === outingId
+          ? { ...o, regenerationsUsed: o.regenerationsUsed + 1, status: "closed" }
+          : o,
+      ),
+    }));
+  };
+
+  const revealResults = (outingId: string) => {
+    mutate((prev) => ({
+      ...prev,
+      outings: prev.outings.map((o) =>
+        o.id === outingId ? { ...o, status: "revealed" } : o,
+      ),
+    }));
   };
 
   const submitVote = (vote: Vote) => {
-    saveState({
-      ...state,
-      votes: [...state.votes.filter((v) => v.participantId !== vote.participantId), vote],
-    });
+    mutate((prev) => ({
+      ...prev,
+      votes: [...prev.votes.filter((v) => v.participantId !== vote.participantId), vote],
+    }));
   };
 
   const submitReaction = (reaction: Reaction) => {
-    saveState({
-      ...state,
+    mutate((prev) => ({
+      ...prev,
       reactions: [
-        ...state.reactions.filter((r) => r.participantId !== reaction.participantId || r.venueId !== reaction.venueId),
+        ...prev.reactions.filter(
+          (r) => r.participantId !== reaction.participantId || r.venueId !== reaction.venueId,
+        ),
         reaction,
       ],
-    });
+    }));
   };
 
   const submitSurvey = (survey: SurveyResponse) => {
-    saveState({
-      ...state,
+    mutate((prev) => ({
+      ...prev,
       surveys: [
-        ...state.surveys.filter((s) => s.participantId !== survey.participantId || s.outingId !== survey.outingId),
+        ...prev.surveys.filter(
+          (s) => s.participantId !== survey.participantId || s.outingId !== survey.outingId,
+        ),
         survey,
       ],
-    });
+    }));
   };
 
   return (
@@ -182,11 +179,10 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
         isLoaded,
         setActiveParticipant,
         createOuting,
-        updateOutingStatus,
-        incrementRegenerations,
         submitPreferences,
         withdrawParticipant,
-        setPlans,
+        applyGenerateResult,
+        revealResults,
         submitVote,
         submitReaction,
         submitSurvey,

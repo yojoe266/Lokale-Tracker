@@ -13,7 +13,13 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  HealthStatus,
+  ResolveLocationParams,
+  ResolvedLocation,
+  SearchVenuesParams,
+  VenuesResult,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -92,6 +98,194 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Resolve a free-text location to coordinates
+ */
+export const getResolveLocationUrl = (params: ResolveLocationParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/places/resolve?${stringifiedParams}`
+    : `/api/places/resolve`;
+};
+
+export const resolveLocation = async (
+  params: ResolveLocationParams,
+  options?: RequestInit,
+): Promise<ResolvedLocation> => {
+  return customFetch<ResolvedLocation>(getResolveLocationUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getResolveLocationQueryKey = (params?: ResolveLocationParams) => {
+  return [`/api/places/resolve`, ...(params ? [params] : [])] as const;
+};
+
+export const getResolveLocationQueryOptions = <
+  TData = Awaited<ReturnType<typeof resolveLocation>>,
+  TError = ErrorType<void>,
+>(
+  params: ResolveLocationParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof resolveLocation>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getResolveLocationQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof resolveLocation>>> = ({
+    signal,
+  }) => resolveLocation(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof resolveLocation>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ResolveLocationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof resolveLocation>>
+>;
+export type ResolveLocationQueryError = ErrorType<void>;
+
+/**
+ * @summary Resolve a free-text location to coordinates
+ */
+
+export function useResolveLocation<
+  TData = Awaited<ReturnType<typeof resolveLocation>>,
+  TError = ErrorType<void>,
+>(
+  params: ResolveLocationParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof resolveLocation>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getResolveLocationQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Fetch attractions and food venues near a coordinate
+ */
+export const getSearchVenuesUrl = (params: SearchVenuesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/places/venues?${stringifiedParams}`
+    : `/api/places/venues`;
+};
+
+export const searchVenues = async (
+  params: SearchVenuesParams,
+  options?: RequestInit,
+): Promise<VenuesResult> => {
+  return customFetch<VenuesResult>(getSearchVenuesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getSearchVenuesQueryKey = (params?: SearchVenuesParams) => {
+  return [`/api/places/venues`, ...(params ? [params] : [])] as const;
+};
+
+export const getSearchVenuesQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchVenues>>,
+  TError = ErrorType<unknown>,
+>(
+  params: SearchVenuesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchVenues>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getSearchVenuesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof searchVenues>>> = ({
+    signal,
+  }) => searchVenues(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchVenues>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type SearchVenuesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchVenues>>
+>;
+export type SearchVenuesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Fetch attractions and food venues near a coordinate
+ */
+
+export function useSearchVenues<
+  TData = Awaited<ReturnType<typeof searchVenues>>,
+  TError = ErrorType<unknown>,
+>(
+  params: SearchVenuesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchVenues>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getSearchVenuesQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

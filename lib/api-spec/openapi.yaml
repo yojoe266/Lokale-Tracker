@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: places
+    description: Google Places-backed venue lookup
 paths:
   /healthz:
     get:
@@ -24,6 +26,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /places/resolve:
+    get:
+      operationId: resolveLocation
+      tags: [places]
+      summary: Resolve a free-text location to coordinates
+      parameters:
+        - in: query
+          name: query
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Resolved location
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolvedLocation"
+        "404":
+          description: No location matched
+  /places/venues:
+    get:
+      operationId: searchVenues
+      tags: [places]
+      summary: Fetch attractions and food venues near a coordinate
+      parameters:
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number, format: double, minimum: -90, maximum: 90 }
+        - in: query
+          name: lng
+          required: true
+          schema: { type: number, format: double, minimum: -180, maximum: 180 }
+        - in: query
+          name: timeSegment
+          required: true
+          schema:
+            type: string
+            enum: [Morning, Afternoon, Evening]
+      responses:
+        "200":
+          description: Venues bucketed by type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenuesResult"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +81,74 @@ components:
           type: string
       required:
         - status
-
+    ResolvedLocation:
+      type: object
+      properties:
+        label: { type: string }
+        lat: { type: number, format: double }
+        lng: { type: number, format: double }
+      required: [label, lat, lng]
+    VenueAccessibility:
+      type: object
+      properties:
+        wheelchair: { type: boolean, nullable: true }
+        stepFree: { type: boolean, nullable: true }
+        quietSpace: { type: boolean, nullable: true }
+      required: [wheelchair, stepFree, quietSpace]
+    VenueOpeningHours:
+      type: object
+      properties:
+        morning: { type: boolean }
+        afternoon: { type: boolean }
+        evening: { type: boolean }
+      required: [morning, afternoon, evening]
+    Venue:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type:
+          type: string
+          enum: [attraction, food]
+        categories:
+          type: array
+          items: { type: string }
+        neighborhood: { type: string }
+        address: { type: string }
+        vibes:
+          type: array
+          items: { type: string }
+        priceLevel:
+          type: integer
+          enum: [1, 2, 3]
+        accessibility:
+          $ref: "#/components/schemas/VenueAccessibility"
+        openingHours:
+          $ref: "#/components/schemas/VenueOpeningHours"
+        dietary:
+          type: array
+          items: { type: string }
+        description: { type: string }
+      required:
+        - id
+        - name
+        - type
+        - categories
+        - neighborhood
+        - address
+        - vibes
+        - priceLevel
+        - accessibility
+        - openingHours
+        - dietary
+        - description
+    VenuesResult:
+      type: object
+      properties:
+        attractions:
+          type: array
+          items: { $ref: "#/components/schemas/Venue" }
+        foods:
+          type: array
+          items: { $ref: "#/components/schemas/Venue" }
+      required: [attractions, foods]

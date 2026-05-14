@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Pressable, Platform, ScrollView } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import * as Haptics from 'expo-haptics';
+import { resolveLocation } from '@workspace/api-client-react';
 
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
@@ -20,10 +21,13 @@ export default function CreateOutingScreen() {
   const [description, setDescription] = useState('');
   const [locationLabel, setLocationLabel] = useState('');
   const [timeSegment, setTimeSegment] = useState<TimeSegment>('Afternoon 12p-5p');
-  
+
   const [hostName, setHostName] = useState('');
   const [inviteeName, setInviteeName] = useState('');
   const [invitees, setInvitees] = useState<{name: string, id: string}[]>([]);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleAddInvitee = () => {
     if (!inviteeName.trim()) return;
@@ -35,58 +39,72 @@ export default function CreateOutingScreen() {
     setInvitees(invitees.filter(i => i.id !== id));
   };
 
-  const handleCreate = () => {
-    if (!title.trim() || !locationLabel.trim() || !hostName.trim()) {
+  const handleCreate = async () => {
+    if (!title.trim() || !locationLabel.trim() || !hostName.trim() || submitting) {
       return;
     }
 
-    const hostId = `p_${Date.now()}`;
-    const host: Participant = {
-      id: hostId,
-      displayName: hostName.trim(),
-      token: `${Date.now()}${Math.random().toString(36).substr(2, 9)}`,
-      isHost: true,
-      withdrew: false,
-      outingId: '', // Set below
-    };
+    setSubmitting(true);
+    setSubmitError(null);
 
-    const newInvitees: Participant[] = invitees.map((inv) => ({
-      id: `p_${inv.id}`,
-      displayName: inv.name,
-      token: `${Date.now()}${Math.random().toString(36).substr(2, 9)}`,
-      isHost: false,
-      withdrew: false,
-      outingId: '', // Set below
-    }));
+    try {
+      const resolved = await resolveLocation({ query: locationLabel.trim() });
 
-    const outingId = `o_${Date.now()}`;
-    host.outingId = outingId;
-    newInvitees.forEach(inv => inv.outingId = outingId);
+      const hostId = `p_${Date.now()}`;
+      const host: Participant = {
+        id: hostId,
+        displayName: hostName.trim(),
+        token: `${Date.now()}${Math.random().toString(36).substr(2, 9)}`,
+        isHost: true,
+        withdrew: false,
+        outingId: '',
+      };
 
-    const outing: Outing = {
-      id: outingId,
-      title: title.trim(),
-      description: description.trim(),
-      locationLabel: locationLabel.trim(),
-      timeSegment,
-      deadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-      hostId,
-      inviteeIds: newInvitees.map(i => i.id),
-      regenerationsUsed: 0,
-      status: 'open',
-      createdAt: new Date().toISOString(),
-    };
+      const newInvitees: Participant[] = invitees.map((inv) => ({
+        id: `p_${inv.id}`,
+        displayName: inv.name,
+        token: `${Date.now()}${Math.random().toString(36).substr(2, 9)}`,
+        isHost: false,
+        withdrew: false,
+        outingId: '',
+      }));
 
-    createOuting(outing, host, newInvitees);
-    
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const outingId = `o_${Date.now()}`;
+      host.outingId = outingId;
+      newInvitees.forEach(inv => inv.outingId = outingId);
+
+      const outing: Outing = {
+        id: outingId,
+        title: title.trim(),
+        description: description.trim(),
+        locationLabel: resolved.label,
+        coord: { lat: resolved.lat, lng: resolved.lng },
+        timeSegment,
+        deadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+        hostId,
+        inviteeIds: newInvitees.map(i => i.id),
+        regenerationsUsed: 0,
+        status: 'open',
+        createdAt: new Date().toISOString(),
+      };
+
+      createOuting(outing, host, newInvitees);
+
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+
+      router.replace(`/outing/${outingId}`);
+    } catch (err) {
+      setSubmitError(
+        "We couldn't find that location. Try a more specific city or address.",
+      );
+      setSubmitting(false);
     }
-    
-    router.replace(`/outing/${outingId}`);
   };
 
   const isFormValid = title.trim() && locationLabel.trim() && hostName.trim();
+  const canSubmit = isFormValid && !submitting;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -128,6 +146,9 @@ export default function CreateOutingScreen() {
           value={locationLabel}
           onChangeText={setLocationLabel}
         />
+        <Text style={[styles.helperText, { color: colors.textMuted }]}>
+          We use this to find real activities and food spots nearby.
+        </Text>
 
         <Text style={[styles.label, { color: colors.textBody }]}>Time segment</Text>
         <View style={styles.segmentContainer}>
@@ -136,14 +157,14 @@ export default function CreateOutingScreen() {
               key={seg}
               style={[
                 styles.segmentBtn,
-                { 
+                {
                   backgroundColor: timeSegment === seg ? colors.primary : colors.card,
                   borderColor: timeSegment === seg ? colors.primary : colors.border
                 }
               ]}
               onPress={() => setTimeSegment(seg)}
             >
-              <Text style={{ 
+              <Text style={{
                 color: timeSegment === seg ? colors.primaryForeground : colors.foreground,
                 fontSize: 14,
                 fontWeight: timeSegment === seg ? '600' : '400'
@@ -198,20 +219,30 @@ export default function CreateOutingScreen() {
           </View>
         )}
 
+        {submitError && (
+          <Text style={{ color: colors.destructive, marginTop: 8, fontFamily: Fonts.sansRegular }}>
+            {submitError}
+          </Text>
+        )}
+
       </KeyboardAwareScrollViewCompat>
 
       <View style={[styles.footer, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16, borderTopColor: colors.border }]}>
         <Pressable
           style={[
             styles.createBtn,
-            { backgroundColor: isFormValid ? colors.primary : colors.muted }
+            { backgroundColor: canSubmit ? colors.primary : colors.muted }
           ]}
           onPress={handleCreate}
-          disabled={!isFormValid}
+          disabled={!canSubmit}
         >
-          <Text style={[styles.createBtnText, { color: isFormValid ? colors.primaryForeground : colors.textBody }]}>
-            Create outing
-          </Text>
+          {submitting ? (
+            <ActivityIndicator color={colors.primaryForeground} />
+          ) : (
+            <Text style={[styles.createBtnText, { color: canSubmit ? colors.primaryForeground : colors.textBody }]}>
+              Create outing
+            </Text>
+          )}
         </Pressable>
       </View>
     </View>
@@ -241,6 +272,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 20,
     fontSize: 15,
+    fontFamily: Fonts.sansRegular,
+  },
+  helperText: {
+    fontSize: 12,
+    marginTop: -12,
+    marginBottom: 20,
     fontFamily: Fonts.sansRegular,
   },
   segmentContainer: {

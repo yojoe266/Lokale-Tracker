@@ -6,6 +6,8 @@ import { Feather } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 
+import { searchVenues } from '@workspace/api-client-react';
+
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { generatePlans } from '@/lib/recommend';
@@ -19,11 +21,13 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function OutingDashboardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { outings, participants, preferences, activeParticipantId, updateOutingStatus, setPlans, incrementRegenerations } = useOutings();
+  const { outings, participants, preferences, activeParticipantId, applyGenerateResult, revealResults } = useOutings();
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
   const [showInviteSheet, setShowInviteSheet] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
 
   const outing = outings.find(o => o.id === id);
   const isHost = outing?.hostId === activeParticipantId;
@@ -46,23 +50,54 @@ export default function OutingDashboardScreen() {
     }
   };
 
-  const handleGeneratePlans = () => {
+  const handleGeneratePlans = async () => {
+    if (!outing.coord) {
+      setGenerateError("This outing is missing a resolved location. Recreate it to generate plans.");
+      return;
+    }
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    const outingPrefs = preferences.filter(p => outingParticipants.some(op => op.id === p.participantId));
-    const newPlans = generatePlans(outing, outingPrefs, outing.regenerationsUsed + 1);
-    setPlans(newPlans);
-    incrementRegenerations(outing.id);
-    updateOutingStatus(outing.id, 'closed');
-    router.push(`/outing/${id}/plans`);
+    setGenerating(true);
+    setGenerateError(null);
+    try {
+      const segment = outing.timeSegment.startsWith('Morning')
+        ? 'Morning'
+        : outing.timeSegment.startsWith('Afternoon')
+          ? 'Afternoon'
+          : 'Evening';
+      const result = await searchVenues({
+        lat: outing.coord.lat,
+        lng: outing.coord.lng,
+        timeSegment: segment,
+      });
+      const venues = [...result.attractions, ...result.foods];
+      if (venues.length === 0) {
+        setGenerateError("We couldn't find venues near this location. Try a different spot.");
+        setGenerating(false);
+        return;
+      }
+      const outingPrefs = preferences.filter(p => outingParticipants.some(op => op.id === p.participantId));
+      const newPlans = generatePlans(outing, outingPrefs, outing.regenerationsUsed + 1, venues);
+      if (newPlans.length === 0) {
+        setGenerateError("No plans matched everyone's filters. Loosen preferences and try again.");
+        setGenerating(false);
+        return;
+      }
+      applyGenerateResult({ outingId: outing.id, venues, plans: newPlans });
+      router.push(`/outing/${id}/plans`);
+    } catch (err) {
+      setGenerateError("Couldn't reach the venue search. Check your connection and try again.");
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const handleReveal = () => {
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
-    updateOutingStatus(outing.id, 'revealed');
+    revealResults(outing.id);
     router.push(`/outing/${id}/results`);
   };
 
@@ -181,22 +216,31 @@ export default function OutingDashboardScreen() {
             )}
 
             {isHost && (
-              <Pressable
-                style={[
-                  styles.actionBtn,
-                  {
-                    backgroundColor: canGenerate ? colors.secondary : colors.surfaceWarm,
-                    marginTop: 12,
-                    opacity: canGenerate ? 1 : 0.6,
-                  },
-                ]}
-                onPress={handleGeneratePlans}
-                disabled={!canGenerate}
-              >
-                <Text style={[styles.actionBtnText, { color: canGenerate ? colors.secondaryForeground : colors.textBody }]}>
-                  Generate plans{!canGenerate && ` — need ${2 - prefsSubmittedCount} more`}
-                </Text>
-              </Pressable>
+              <>
+                <Pressable
+                  style={[
+                    styles.actionBtn,
+                    {
+                      backgroundColor: canGenerate && !generating ? colors.secondary : colors.surfaceWarm,
+                      marginTop: 12,
+                      opacity: canGenerate && !generating ? 1 : 0.6,
+                    },
+                  ]}
+                  onPress={handleGeneratePlans}
+                  disabled={!canGenerate || generating}
+                >
+                  <Text style={[styles.actionBtnText, { color: canGenerate ? colors.secondaryForeground : colors.textBody }]}>
+                    {generating
+                      ? 'Finding venues…'
+                      : `Generate plans${!canGenerate ? ` — need ${2 - prefsSubmittedCount} more` : ''}`}
+                  </Text>
+                </Pressable>
+                {generateError && (
+                  <Text style={{ color: colors.destructive, marginTop: 8, fontFamily: Fonts.sansRegular, textAlign: 'center' }}>
+                    {generateError}
+                  </Text>
+                )}
+              </>
             )}
           </>
         ) : outing.status === 'closed' ? (
