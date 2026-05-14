@@ -51,26 +51,34 @@ export default function PreferencesScreen() {
     else setAccessibility([...accessibility, a]);
   };
 
-  const handleSubmit = () => {
-    if (!activeParticipantId) return;
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-    submitPreferences({
-      participantId: activeParticipantId,
-      budget,
-      vibes,
-      dietary,
-      accessibility,
-      maxTravelMin,
-      vetoIds: [],
-      mustDoIds: [],
-      editedAt: new Date().toISOString(),
-    });
-
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const handleSubmit = async () => {
+    if (!activeParticipantId || !id) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await submitPreferences({
+        outingId: id,
+        participantId: activeParticipantId,
+        budget,
+        vibes,
+        dietary,
+        accessibility,
+        maxTravelMin,
+        vetoIds: [],
+        mustDoIds: [],
+        editedAt: new Date().toISOString(),
+      });
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      router.back();
+    } catch {
+      setSubmitError("Couldn't save your preferences. Try again in a moment.");
+      setSubmitting(false);
     }
-    
-    router.back();
   };
 
   return (
@@ -204,8 +212,19 @@ export default function PreferencesScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16, borderTopColor: colors.border }]}>
-        <Pressable style={[styles.submitBtn, { backgroundColor: colors.primary }]} onPress={handleSubmit}>
-          <Text style={[styles.submitBtnText, { color: colors.primaryForeground }]}>Save preferences</Text>
+        {submitError && (
+          <Text style={{ color: colors.destructive, marginBottom: 8, fontFamily: Fonts.sansRegular, textAlign: 'center' }}>
+            {submitError}
+          </Text>
+        )}
+        <Pressable
+          style={[styles.submitBtn, { backgroundColor: colors.primary, opacity: submitting ? 0.6 : 1 }]}
+          onPress={handleSubmit}
+          disabled={submitting}
+        >
+          <Text style={[styles.submitBtnText, { color: colors.primaryForeground }]}>
+            {submitting ? 'Saving…' : 'Save preferences'}
+          </Text>
         </Pressable>
       </View>
     </View>

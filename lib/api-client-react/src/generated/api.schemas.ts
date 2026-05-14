@@ -63,6 +63,187 @@ export interface VenuesResult {
   foods: Venue[];
 }
 
+export interface Coord {
+  lat: number;
+  lng: number;
+}
+
+export type OutingTimeSegment =
+  (typeof OutingTimeSegment)[keyof typeof OutingTimeSegment];
+
+export const OutingTimeSegment = {
+  "Morning_8a-12p": "Morning 8a-12p",
+  "Afternoon_12p-5p": "Afternoon 12p-5p",
+  "Evening_5p-12a": "Evening 5p-12a",
+} as const;
+
+export type OutingStatus = (typeof OutingStatus)[keyof typeof OutingStatus];
+
+export const OutingStatus = {
+  open: "open",
+  closed: "closed",
+  revealed: "revealed",
+} as const;
+
+export interface Outing {
+  id: string;
+  title: string;
+  description: string;
+  locationLabel: string;
+  coord?: Coord | null;
+  timeSegment: OutingTimeSegment;
+  deadline: string;
+  hostId: string;
+  code: string;
+  regenerationsUsed: number;
+  status: OutingStatus;
+  createdAt: string;
+}
+
+export interface OutingSummary {
+  id: string;
+  code: string;
+  title: string;
+}
+
+export interface Participant {
+  id: string;
+  displayName: string;
+  isHost: boolean;
+  withdrew: boolean;
+  removed: boolean;
+  outingId: string;
+}
+
+export type PreferencesBudget =
+  (typeof PreferencesBudget)[keyof typeof PreferencesBudget];
+
+export const PreferencesBudget = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+  NUMBER_3: 3,
+} as const;
+
+export interface Preferences {
+  participantId: string;
+  budget: PreferencesBudget;
+  vibes: string[];
+  dietary: string[];
+  accessibility: string[];
+  maxTravelMin: number;
+  vetoIds: string[];
+  mustDoIds: string[];
+  editedAt: string;
+}
+
+export type PlanAccessibilityFlag =
+  (typeof PlanAccessibilityFlag)[keyof typeof PlanAccessibilityFlag];
+
+export const PlanAccessibilityFlag = {
+  confirmed: "confirmed",
+  unconfirmed: "unconfirmed",
+} as const;
+
+export interface Plan {
+  id: string;
+  outingId: string;
+  generationRound: number;
+  attractionId: string;
+  foodId: string;
+  accessibilityFlag: PlanAccessibilityFlag;
+}
+
+export interface Vote {
+  planId: string;
+  participantId: string;
+  editedAt: string;
+}
+
+export type ReactionValue = (typeof ReactionValue)[keyof typeof ReactionValue];
+
+export const ReactionValue = {
+  up: "up",
+  down: "down",
+} as const;
+
+export interface Reaction {
+  venueId: string;
+  participantId: string;
+  value: ReactionValue;
+}
+
+export type SurveyResponseResponse =
+  (typeof SurveyResponseResponse)[keyof typeof SurveyResponseResponse];
+
+export const SurveyResponseResponse = {
+  we_went: "we_went",
+  didnt_go: "didnt_go",
+  havent_decided: "havent_decided",
+} as const;
+
+export interface SurveyResponse {
+  outingId: string;
+  participantId: string;
+  response: SurveyResponseResponse;
+}
+
+export interface OutingState {
+  outing: Outing;
+  participants: Participant[];
+  preferences: Preferences[];
+  plans: Plan[];
+  votes: Vote[];
+  reactions: Reaction[];
+  surveys: SurveyResponse[];
+  venues: Venue[];
+}
+
+export type CreateOutingRequestTimeSegment =
+  (typeof CreateOutingRequestTimeSegment)[keyof typeof CreateOutingRequestTimeSegment];
+
+export const CreateOutingRequestTimeSegment = {
+  "Morning_8a-12p": "Morning 8a-12p",
+  "Afternoon_12p-5p": "Afternoon 12p-5p",
+  "Evening_5p-12a": "Evening 5p-12a",
+} as const;
+
+export interface CreateOutingRequest {
+  title: string;
+  description: string;
+  locationLabel: string;
+  coord?: Coord | null;
+  timeSegment: CreateOutingRequestTimeSegment;
+  deadline: string;
+  hostDisplayName: string;
+}
+
+export interface JoinOutingRequest {
+  displayName: string;
+  existingParticipantId?: string | null;
+}
+
+export interface JoinOutingResult {
+  state: OutingState;
+  participantId: string;
+}
+
+export type JoinErrorReason =
+  (typeof JoinErrorReason)[keyof typeof JoinErrorReason];
+
+export const JoinErrorReason = {
+  removed: "removed",
+  not_found: "not_found",
+} as const;
+
+export interface JoinError {
+  reason: JoinErrorReason;
+}
+
+export interface CreatePlanRoundRequest {
+  plans: Plan[];
+  venues: Venue[];
+}
+
 export type ResolveLocationParams = {
   /**
    * @minLength 1
@@ -92,3 +273,27 @@ export const SearchVenuesTimeSegment = {
   Afternoon: "Afternoon",
   Evening: "Evening",
 } as const;
+
+export type RemoveParticipantParams = {
+  /**
+   * Participant id of the caller; must be the host of this outing.
+   * @minLength 1
+   */
+  actor: string;
+};
+
+export type CreatePlanRoundParams = {
+  /**
+   * Participant id of the caller; must be the host of this outing.
+   * @minLength 1
+   */
+  actor: string;
+};
+
+export type RevealOutingParams = {
+  /**
+   * Participant id of the caller; must be the host of this outing.
+   * @minLength 1
+   */
+  actor: string;
+};

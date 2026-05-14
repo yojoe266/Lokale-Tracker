@@ -5,15 +5,15 @@ import { logger } from "./lib/logger";
 // fail loudly so a misconfigured deploy never silently degrades to per-request
 // 500s; in dev we warn once and let the server start so contributors can still
 // work on unrelated features.
-const googleKey = process.env["GOOGLE_PLACES_API_KEY"];
-if (!googleKey) {
+const foursquareKey = process.env["FOURSQUARE_API_KEY"];
+if (!foursquareKey) {
   if (process.env["NODE_ENV"] === "production") {
     throw new Error(
-      "GOOGLE_PLACES_API_KEY environment variable is required in production.",
+      "FOURSQUARE_API_KEY environment variable is required in production.",
     );
   }
   logger.warn(
-    "GOOGLE_PLACES_API_KEY is not set; /api/places/* endpoints will return 500 until it is configured.",
+    "FOURSQUARE_API_KEY is not set; /api/places/* endpoints will return 500 until it is configured.",
   );
 }
 

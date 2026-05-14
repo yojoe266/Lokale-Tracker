@@ -8,13 +8,12 @@ import { resolveLocation } from '@workspace/api-client-react';
 
 import { Logo } from '@/components/Logo';
 import { useOutings } from '@/contexts/OutingsContext';
-import { generateOutingCode } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { Fonts } from '@/lib/theme';
-import { Outing, Participant, TimeSegment } from '@/types';
+import { TimeSegment } from '@/types';
 
 export default function CreateOutingScreen() {
-  const { createOuting, outings } = useOutings();
+  const { createOuting } = useOutings();
   const colors = useColors();
   const insets = useSafeAreaInsets();
 
@@ -39,35 +38,15 @@ export default function CreateOutingScreen() {
     try {
       const resolved = await resolveLocation({ query: locationLabel.trim() });
 
-      const outingId = `o_${Date.now()}`;
-      const hostId = `p_${Date.now()}`;
-      const host: Participant = {
-        id: hostId,
-        displayName: hostName.trim(),
-        isHost: true,
-        withdrew: false,
-        outingId,
-      };
-
-      const existingCodes = new Set(outings.map((o) => o.code).filter(Boolean));
-      const code = generateOutingCode(existingCodes);
-
-      const outing: Outing = {
-        id: outingId,
+      const { outingId } = await createOuting({
         title: title.trim(),
         description: description.trim(),
         locationLabel: resolved.label,
         coord: { lat: resolved.lat, lng: resolved.lng },
         timeSegment,
         deadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-        hostId,
-        code,
-        regenerationsUsed: 0,
-        status: 'open',
-        createdAt: new Date().toISOString(),
-      };
-
-      createOuting(outing, host);
+        hostDisplayName: hostName.trim(),
+      });
 
       if (Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -76,7 +55,7 @@ export default function CreateOutingScreen() {
       router.replace(`/outing/${outingId}`);
     } catch (err) {
       setSubmitError(
-        "We couldn't find that location. Try a more specific city or address.",
+        "We couldn't create the outing. Check the location name and your connection, then try again.",
       );
       setSubmitting(false);
     }

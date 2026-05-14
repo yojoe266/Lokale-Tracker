@@ -23,24 +23,29 @@ export default function JoinScreen() {
   const isValid = code.trim().length >= 4 && displayName.trim().length > 0;
   const canSubmit = isValid && !submitting;
 
-  const handleJoin = () => {
+  const handleJoin = async () => {
     if (!canSubmit) return;
     setSubmitting(true);
     setError(null);
-    const result = joinOutingByCode(code, displayName);
-    if (!result.ok) {
-      setError(
-        result.reason === "removed"
-          ? "The host removed you from this outing. Reach out to them if you think this was a mistake."
-          : "We couldn't find an outing with that code. Double-check it and try again.",
-      );
+    try {
+      const result = await joinOutingByCode(code, displayName);
+      if (!result.ok) {
+        setError(
+          result.reason === "removed"
+            ? "The host removed you from this outing. Reach out to them if you think this was a mistake."
+            : "We couldn't find an outing with that code. Double-check it and try again.",
+        );
+        setSubmitting(false);
+        return;
+      }
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      router.replace(`/outing/${result.outingId}`);
+    } catch (err) {
+      setError("Couldn't reach the server. Check your connection and try again.");
       setSubmitting(false);
-      return;
     }
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
-    router.replace(`/outing/${result.outingId}`);
   };
 
   return (

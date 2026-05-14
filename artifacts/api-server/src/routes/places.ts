@@ -6,10 +6,7 @@ import {
   SearchVenuesResponse,
 } from "@workspace/api-zod";
 
-import {
-  resolveLocation,
-  searchVenues,
-} from "../lib/google-places";
+import { resolveLocation, searchVenues } from "../lib/foursquare";
 
 const router: IRouter = Router();
 
@@ -43,9 +40,14 @@ router.get("/places/venues", async (req, res, next) => {
     const result = await searchVenues(lat, lng);
     // Honor the timeSegment contract by filtering out venues that aren't open
     // during the requested window. Missing hours data is permissive (true) in
-    // mapPlace, so this only drops venues with confirmed-closed periods.
+    // the Foursquare mapper, so this only drops venues with confirmed-closed
+    // periods.
     const segmentKey =
-      timeSegment === "Morning" ? "morning" : timeSegment === "Afternoon" ? "afternoon" : "evening";
+      timeSegment === "Morning"
+        ? "morning"
+        : timeSegment === "Afternoon"
+          ? "afternoon"
+          : "evening";
     const filtered = {
       attractions: result.attractions.filter((v) => v.openingHours[segmentKey]),
       foods: result.foods.filter((v) => v.openingHours[segmentKey]),

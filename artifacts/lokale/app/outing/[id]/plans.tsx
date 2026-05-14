@@ -35,24 +35,26 @@ export default function PlansScreen() {
   }
 
   const handleVote = (planId: string) => {
-    if (!activeParticipantId) return;
-    submitVote({
+    if (!activeParticipantId || !id) return;
+    // Fire-and-forget; the polling refetch will reconcile if the request
+    // fails silently. We still surface haptic feedback immediately.
+    submitVote(id, {
       planId,
       participantId: activeParticipantId,
       editedAt: new Date().toISOString(),
-    });
+    }).catch(() => {});
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   };
 
   const handleReaction = (venueId: string, value: 'up' | 'down') => {
-    if (!activeParticipantId) return;
-    submitReaction({
+    if (!activeParticipantId || !id) return;
+    submitReaction(id, {
       venueId,
       participantId: activeParticipantId,
       value,
-    });
+    }).catch(() => {});
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }

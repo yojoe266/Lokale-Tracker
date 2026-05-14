@@ -52,12 +52,12 @@ export default function ResultsScreen() {
   const winningFood = venues.find(v => v.id === winningPlan?.foodId);
 
   const handleSurvey = (response: SurveyResponse["response"]) => {
-    if (!activeParticipantId) return;
+    if (!activeParticipantId || !id) return;
     submitSurvey({
       outingId: id,
       participantId: activeParticipantId,
-      response
-    });
+      response,
+    }).catch(() => {});
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }

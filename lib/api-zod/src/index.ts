@@ -1,2 +1,37 @@
 export * from "./generated/api";
-export * from "./generated/types";
+// Re-export the generated TS types but skip the *Params shapes that
+// collide with the zod schemas of the same name in `./generated/api`.
+export type {
+  Coord,
+  CreateOutingRequest,
+  CreateOutingRequestTimeSegment,
+  CreatePlanRoundRequest,
+  HealthStatus,
+  JoinError,
+  JoinErrorReason,
+  JoinOutingRequest,
+  JoinOutingResult,
+  Outing,
+  OutingState,
+  OutingStatus,
+  OutingSummary,
+  OutingTimeSegment,
+  Participant,
+  Plan,
+  PlanAccessibilityFlag,
+  Preferences,
+  PreferencesBudget,
+  Reaction,
+  ReactionValue,
+  ResolvedLocation,
+  SearchVenuesTimeSegment,
+  SurveyResponse,
+  SurveyResponseResponse,
+  Venue,
+  VenueAccessibility,
+  VenueOpeningHours,
+  VenuePriceLevel,
+  VenueType,
+  VenuesResult,
+  Vote,
+} from "./generated/types";

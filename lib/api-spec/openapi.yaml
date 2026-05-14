@@ -11,21 +11,21 @@ tags:
   - name: health
     description: Health operations
   - name: places
-    description: Google Places-backed venue lookup
+    description: Foursquare-backed venue lookup
+  - name: outings
+    description: Shared outing state
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
+              schema: { $ref: "#/components/schemas/HealthStatus" }
   /places/resolve:
     get:
       operationId: resolveLocation
@@ -41,8 +41,7 @@ paths:
           description: Resolved location
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/ResolvedLocation"
+              schema: { $ref: "#/components/schemas/ResolvedLocation" }
         "404":
           description: No location matched
   /places/venues:
@@ -70,17 +69,247 @@ paths:
           description: Venues bucketed by type
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/VenuesResult"
+              schema: { $ref: "#/components/schemas/VenuesResult" }
+  /outings:
+    post:
+      operationId: createOuting
+      tags: [outings]
+      summary: Create a new outing with its host participant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOutingRequest" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+  /outings/by-code/{code}:
+    get:
+      operationId: getOutingByCode
+      tags: [outings]
+      summary: Look up an outing by its 6-character code
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Outing
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingSummary" }
+        "404": { description: Not found }
+  /outings/{id}:
+    get:
+      operationId: getOuting
+      tags: [outings]
+      summary: Get the full state of an outing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+        "404": { description: Not found }
+  /outings/{id}/join:
+    post:
+      operationId: joinOuting
+      tags: [outings]
+      summary: Join an outing as a new participant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JoinOutingRequest" }
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JoinOutingResult" }
+        "403":
+          description: Removed by host
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JoinError" }
+        "404": { description: Outing not found }
+  /outings/{id}/participants/{participantId}:
+    delete:
+      operationId: removeParticipant
+      tags: [outings]
+      summary: Host removes a participant from the outing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: participantId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: actor
+          required: true
+          description: Participant id of the caller; must be the host of this outing.
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Updated outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+  /outings/{id}/preferences:
+    put:
+      operationId: upsertPreferences
+      tags: [outings]
+      summary: Submit or update preferences for the active participant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Preferences" }
+      responses:
+        "200":
+          description: Updated outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+  /outings/{id}/plans:
+    post:
+      operationId: createPlanRound
+      tags: [outings]
+      summary: Append a new round of plans (with their cached venues) to an outing
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: actor
+          required: true
+          description: Participant id of the caller; must be the host of this outing.
+          schema: { type: string, minLength: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePlanRoundRequest" }
+      responses:
+        "200":
+          description: Updated outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+  /outings/{id}/votes:
+    put:
+      operationId: castVote
+      tags: [outings]
+      summary: Cast or change a participant's vote
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Vote" }
+      responses:
+        "200":
+          description: Updated outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+  /outings/{id}/reactions:
+    put:
+      operationId: upsertReaction
+      tags: [outings]
+      summary: Add or change a reaction on a venue
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Reaction" }
+      responses:
+        "200":
+          description: Updated outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+  /outings/{id}/surveys:
+    put:
+      operationId: submitSurvey
+      tags: [outings]
+      summary: Submit a post-outing survey response
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SurveyResponse" }
+      responses:
+        "200":
+          description: Updated outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
+  /outings/{id}/reveal:
+    post:
+      operationId: revealOuting
+      tags: [outings]
+      summary: Mark the outing as revealed
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: actor
+          required: true
+          description: Participant id of the caller; must be the host of this outing.
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Updated outing state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingState" }
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
     ResolvedLocation:
       type: object
       properties:
@@ -107,9 +336,7 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
-        type:
-          type: string
-          enum: [attraction, food]
+        type: { type: string, enum: [attraction, food] }
         categories:
           type: array
           items: { type: string }
@@ -118,13 +345,9 @@ components:
         vibes:
           type: array
           items: { type: string }
-        priceLevel:
-          type: integer
-          enum: [1, 2, 3]
-        accessibility:
-          $ref: "#/components/schemas/VenueAccessibility"
-        openingHours:
-          $ref: "#/components/schemas/VenueOpeningHours"
+        priceLevel: { type: integer, enum: [1, 2, 3] }
+        accessibility: { $ref: "#/components/schemas/VenueAccessibility" }
+        openingHours: { $ref: "#/components/schemas/VenueOpeningHours" }
         dietary:
           type: array
           items: { type: string }
@@ -152,3 +375,212 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Venue" }
       required: [attractions, foods]
+    Coord:
+      type: object
+      properties:
+        lat: { type: number, format: double }
+        lng: { type: number, format: double }
+      required: [lat, lng]
+    Outing:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        locationLabel: { type: string }
+        coord:
+          oneOf:
+            - $ref: "#/components/schemas/Coord"
+            - type: "null"
+        timeSegment:
+          type: string
+          enum:
+            - "Morning 8a-12p"
+            - "Afternoon 12p-5p"
+            - "Evening 5p-12a"
+        deadline: { type: string }
+        hostId: { type: string }
+        code: { type: string }
+        regenerationsUsed: { type: integer }
+        status: { type: string, enum: [open, closed, revealed] }
+        createdAt: { type: string }
+      required:
+        - id
+        - title
+        - description
+        - locationLabel
+        - timeSegment
+        - deadline
+        - hostId
+        - code
+        - regenerationsUsed
+        - status
+        - createdAt
+    OutingSummary:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        title: { type: string }
+      required: [id, code, title]
+    Participant:
+      type: object
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        isHost: { type: boolean }
+        withdrew: { type: boolean }
+        removed: { type: boolean }
+        outingId: { type: string }
+      required: [id, displayName, isHost, withdrew, removed, outingId]
+    Preferences:
+      type: object
+      properties:
+        participantId: { type: string }
+        budget: { type: integer, enum: [1, 2, 3] }
+        vibes: { type: array, items: { type: string } }
+        dietary: { type: array, items: { type: string } }
+        accessibility: { type: array, items: { type: string } }
+        maxTravelMin: { type: integer }
+        vetoIds: { type: array, items: { type: string } }
+        mustDoIds: { type: array, items: { type: string } }
+        editedAt: { type: string }
+      required:
+        - participantId
+        - budget
+        - vibes
+        - dietary
+        - accessibility
+        - maxTravelMin
+        - vetoIds
+        - mustDoIds
+        - editedAt
+    Plan:
+      type: object
+      properties:
+        id: { type: string }
+        outingId: { type: string }
+        generationRound: { type: integer }
+        attractionId: { type: string }
+        foodId: { type: string }
+        accessibilityFlag:
+          type: string
+          enum: [confirmed, unconfirmed]
+      required:
+        - id
+        - outingId
+        - generationRound
+        - attractionId
+        - foodId
+        - accessibilityFlag
+    Vote:
+      type: object
+      properties:
+        planId: { type: string }
+        participantId: { type: string }
+        editedAt: { type: string }
+      required: [planId, participantId, editedAt]
+    Reaction:
+      type: object
+      properties:
+        venueId: { type: string }
+        participantId: { type: string }
+        value: { type: string, enum: [up, down] }
+      required: [venueId, participantId, value]
+    SurveyResponse:
+      type: object
+      properties:
+        outingId: { type: string }
+        participantId: { type: string }
+        response:
+          type: string
+          enum: [we_went, didnt_go, havent_decided]
+      required: [outingId, participantId, response]
+    OutingState:
+      type: object
+      properties:
+        outing: { $ref: "#/components/schemas/Outing" }
+        participants:
+          type: array
+          items: { $ref: "#/components/schemas/Participant" }
+        preferences:
+          type: array
+          items: { $ref: "#/components/schemas/Preferences" }
+        plans:
+          type: array
+          items: { $ref: "#/components/schemas/Plan" }
+        votes:
+          type: array
+          items: { $ref: "#/components/schemas/Vote" }
+        reactions:
+          type: array
+          items: { $ref: "#/components/schemas/Reaction" }
+        surveys:
+          type: array
+          items: { $ref: "#/components/schemas/SurveyResponse" }
+        venues:
+          type: array
+          items: { $ref: "#/components/schemas/Venue" }
+      required:
+        - outing
+        - participants
+        - preferences
+        - plans
+        - votes
+        - reactions
+        - surveys
+        - venues
+    CreateOutingRequest:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        locationLabel: { type: string }
+        coord:
+          oneOf:
+            - $ref: "#/components/schemas/Coord"
+            - type: "null"
+        timeSegment:
+          type: string
+          enum:
+            - "Morning 8a-12p"
+            - "Afternoon 12p-5p"
+            - "Evening 5p-12a"
+        deadline: { type: string }
+        hostDisplayName: { type: string }
+      required:
+        - title
+        - description
+        - locationLabel
+        - timeSegment
+        - deadline
+        - hostDisplayName
+    JoinOutingRequest:
+      type: object
+      properties:
+        displayName: { type: string }
+        existingParticipantId:
+          type: string
+          nullable: true
+      required: [displayName]
+    JoinOutingResult:
+      type: object
+      properties:
+        state: { $ref: "#/components/schemas/OutingState" }
+        participantId: { type: string }
+      required: [state, participantId]
+    JoinError:
+      type: object
+      properties:
+        reason: { type: string, enum: [removed, not_found] }
+      required: [reason]
+    CreatePlanRoundRequest:
+      type: object
+      properties:
+        plans:
+          type: array
+          items: { $ref: "#/components/schemas/Plan" }
+        venues:
+          type: array
+          items: { $ref: "#/components/schemas/Venue" }
+      required: [plans, venues]

@@ -5,24 +5,41 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
 import type {
+  CreateOutingRequest,
+  CreatePlanRoundParams,
+  CreatePlanRoundRequest,
   HealthStatus,
+  JoinError,
+  JoinOutingRequest,
+  JoinOutingResult,
+  OutingState,
+  OutingSummary,
+  Preferences,
+  Reaction,
+  RemoveParticipantParams,
   ResolveLocationParams,
   ResolvedLocation,
+  RevealOutingParams,
   SearchVenuesParams,
+  SurveyResponse,
   VenuesResult,
+  Vote,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -31,7 +48,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -293,3 +309,1021 @@ export function useSearchVenues<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Create a new outing with its host participant
+ */
+export const getCreateOutingUrl = () => {
+  return `/api/outings`;
+};
+
+export const createOuting = async (
+  createOutingRequest: CreateOutingRequest,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getCreateOutingUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createOutingRequest),
+  });
+};
+
+export const getCreateOutingMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createOuting>>,
+    TError,
+    { data: BodyType<CreateOutingRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createOuting>>,
+  TError,
+  { data: BodyType<CreateOutingRequest> },
+  TContext
+> => {
+  const mutationKey = ["createOuting"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createOuting>>,
+    { data: BodyType<CreateOutingRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createOuting(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateOutingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createOuting>>
+>;
+export type CreateOutingMutationBody = BodyType<CreateOutingRequest>;
+export type CreateOutingMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new outing with its host participant
+ */
+export const useCreateOuting = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createOuting>>,
+    TError,
+    { data: BodyType<CreateOutingRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createOuting>>,
+  TError,
+  { data: BodyType<CreateOutingRequest> },
+  TContext
+> => {
+  return useMutation(getCreateOutingMutationOptions(options));
+};
+
+/**
+ * @summary Look up an outing by its 6-character code
+ */
+export const getGetOutingByCodeUrl = (code: string) => {
+  return `/api/outings/by-code/${code}`;
+};
+
+export const getOutingByCode = async (
+  code: string,
+  options?: RequestInit,
+): Promise<OutingSummary> => {
+  return customFetch<OutingSummary>(getGetOutingByCodeUrl(code), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOutingByCodeQueryKey = (code: string) => {
+  return [`/api/outings/by-code/${code}`] as const;
+};
+
+export const getGetOutingByCodeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOutingByCode>>,
+  TError = ErrorType<void>,
+>(
+  code: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOutingByCode>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetOutingByCodeQueryKey(code);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOutingByCode>>> = ({
+    signal,
+  }) => getOutingByCode(code, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!code,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOutingByCode>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetOutingByCodeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOutingByCode>>
+>;
+export type GetOutingByCodeQueryError = ErrorType<void>;
+
+/**
+ * @summary Look up an outing by its 6-character code
+ */
+
+export function useGetOutingByCode<
+  TData = Awaited<ReturnType<typeof getOutingByCode>>,
+  TError = ErrorType<void>,
+>(
+  code: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOutingByCode>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetOutingByCodeQueryOptions(code, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get the full state of an outing
+ */
+export const getGetOutingUrl = (id: string) => {
+  return `/api/outings/${id}`;
+};
+
+export const getOuting = async (
+  id: string,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getGetOutingUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOutingQueryKey = (id: string) => {
+  return [`/api/outings/${id}`] as const;
+};
+
+export const getGetOutingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOuting>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOuting>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetOutingQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOuting>>> = ({
+    signal,
+  }) => getOuting(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getOuting>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetOutingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOuting>>
+>;
+export type GetOutingQueryError = ErrorType<void>;
+
+/**
+ * @summary Get the full state of an outing
+ */
+
+export function useGetOuting<
+  TData = Awaited<ReturnType<typeof getOuting>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOuting>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetOutingQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Join an outing as a new participant
+ */
+export const getJoinOutingUrl = (id: string) => {
+  return `/api/outings/${id}/join`;
+};
+
+export const joinOuting = async (
+  id: string,
+  joinOutingRequest: JoinOutingRequest,
+  options?: RequestInit,
+): Promise<JoinOutingResult> => {
+  return customFetch<JoinOutingResult>(getJoinOutingUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(joinOutingRequest),
+  });
+};
+
+export const getJoinOutingMutationOptions = <
+  TError = ErrorType<JoinError | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof joinOuting>>,
+    TError,
+    { id: string; data: BodyType<JoinOutingRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof joinOuting>>,
+  TError,
+  { id: string; data: BodyType<JoinOutingRequest> },
+  TContext
+> => {
+  const mutationKey = ["joinOuting"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof joinOuting>>,
+    { id: string; data: BodyType<JoinOutingRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return joinOuting(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type JoinOutingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof joinOuting>>
+>;
+export type JoinOutingMutationBody = BodyType<JoinOutingRequest>;
+export type JoinOutingMutationError = ErrorType<JoinError | void>;
+
+/**
+ * @summary Join an outing as a new participant
+ */
+export const useJoinOuting = <
+  TError = ErrorType<JoinError | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof joinOuting>>,
+    TError,
+    { id: string; data: BodyType<JoinOutingRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof joinOuting>>,
+  TError,
+  { id: string; data: BodyType<JoinOutingRequest> },
+  TContext
+> => {
+  return useMutation(getJoinOutingMutationOptions(options));
+};
+
+/**
+ * @summary Host removes a participant from the outing
+ */
+export const getRemoveParticipantUrl = (
+  id: string,
+  participantId: string,
+  params: RemoveParticipantParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outings/${id}/participants/${participantId}?${stringifiedParams}`
+    : `/api/outings/${id}/participants/${participantId}`;
+};
+
+export const removeParticipant = async (
+  id: string,
+  participantId: string,
+  params: RemoveParticipantParams,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(
+    getRemoveParticipantUrl(id, participantId, params),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getRemoveParticipantMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeParticipant>>,
+    TError,
+    { id: string; participantId: string; params: RemoveParticipantParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeParticipant>>,
+  TError,
+  { id: string; participantId: string; params: RemoveParticipantParams },
+  TContext
+> => {
+  const mutationKey = ["removeParticipant"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeParticipant>>,
+    { id: string; participantId: string; params: RemoveParticipantParams }
+  > = (props) => {
+    const { id, participantId, params } = props ?? {};
+
+    return removeParticipant(id, participantId, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveParticipantMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeParticipant>>
+>;
+
+export type RemoveParticipantMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Host removes a participant from the outing
+ */
+export const useRemoveParticipant = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeParticipant>>,
+    TError,
+    { id: string; participantId: string; params: RemoveParticipantParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof removeParticipant>>,
+  TError,
+  { id: string; participantId: string; params: RemoveParticipantParams },
+  TContext
+> => {
+  return useMutation(getRemoveParticipantMutationOptions(options));
+};
+
+/**
+ * @summary Submit or update preferences for the active participant
+ */
+export const getUpsertPreferencesUrl = (id: string) => {
+  return `/api/outings/${id}/preferences`;
+};
+
+export const upsertPreferences = async (
+  id: string,
+  preferences: Preferences,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getUpsertPreferencesUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(preferences),
+  });
+};
+
+export const getUpsertPreferencesMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertPreferences>>,
+    TError,
+    { id: string; data: BodyType<Preferences> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof upsertPreferences>>,
+  TError,
+  { id: string; data: BodyType<Preferences> },
+  TContext
+> => {
+  const mutationKey = ["upsertPreferences"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof upsertPreferences>>,
+    { id: string; data: BodyType<Preferences> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return upsertPreferences(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpsertPreferencesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof upsertPreferences>>
+>;
+export type UpsertPreferencesMutationBody = BodyType<Preferences>;
+export type UpsertPreferencesMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit or update preferences for the active participant
+ */
+export const useUpsertPreferences = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertPreferences>>,
+    TError,
+    { id: string; data: BodyType<Preferences> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof upsertPreferences>>,
+  TError,
+  { id: string; data: BodyType<Preferences> },
+  TContext
+> => {
+  return useMutation(getUpsertPreferencesMutationOptions(options));
+};
+
+/**
+ * @summary Append a new round of plans (with their cached venues) to an outing
+ */
+export const getCreatePlanRoundUrl = (
+  id: string,
+  params: CreatePlanRoundParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outings/${id}/plans?${stringifiedParams}`
+    : `/api/outings/${id}/plans`;
+};
+
+export const createPlanRound = async (
+  id: string,
+  createPlanRoundRequest: CreatePlanRoundRequest,
+  params: CreatePlanRoundParams,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getCreatePlanRoundUrl(id, params), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createPlanRoundRequest),
+  });
+};
+
+export const getCreatePlanRoundMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlanRound>>,
+    TError,
+    {
+      id: string;
+      data: BodyType<CreatePlanRoundRequest>;
+      params: CreatePlanRoundParams;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlanRound>>,
+  TError,
+  {
+    id: string;
+    data: BodyType<CreatePlanRoundRequest>;
+    params: CreatePlanRoundParams;
+  },
+  TContext
+> => {
+  const mutationKey = ["createPlanRound"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlanRound>>,
+    {
+      id: string;
+      data: BodyType<CreatePlanRoundRequest>;
+      params: CreatePlanRoundParams;
+    }
+  > = (props) => {
+    const { id, data, params } = props ?? {};
+
+    return createPlanRound(id, data, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePlanRoundMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlanRound>>
+>;
+export type CreatePlanRoundMutationBody = BodyType<CreatePlanRoundRequest>;
+export type CreatePlanRoundMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Append a new round of plans (with their cached venues) to an outing
+ */
+export const useCreatePlanRound = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlanRound>>,
+    TError,
+    {
+      id: string;
+      data: BodyType<CreatePlanRoundRequest>;
+      params: CreatePlanRoundParams;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPlanRound>>,
+  TError,
+  {
+    id: string;
+    data: BodyType<CreatePlanRoundRequest>;
+    params: CreatePlanRoundParams;
+  },
+  TContext
+> => {
+  return useMutation(getCreatePlanRoundMutationOptions(options));
+};
+
+/**
+ * @summary Cast or change a participant's vote
+ */
+export const getCastVoteUrl = (id: string) => {
+  return `/api/outings/${id}/votes`;
+};
+
+export const castVote = async (
+  id: string,
+  vote: Vote,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getCastVoteUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(vote),
+  });
+};
+
+export const getCastVoteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof castVote>>,
+    TError,
+    { id: string; data: BodyType<Vote> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof castVote>>,
+  TError,
+  { id: string; data: BodyType<Vote> },
+  TContext
+> => {
+  const mutationKey = ["castVote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof castVote>>,
+    { id: string; data: BodyType<Vote> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return castVote(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CastVoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof castVote>>
+>;
+export type CastVoteMutationBody = BodyType<Vote>;
+export type CastVoteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Cast or change a participant's vote
+ */
+export const useCastVote = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof castVote>>,
+    TError,
+    { id: string; data: BodyType<Vote> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof castVote>>,
+  TError,
+  { id: string; data: BodyType<Vote> },
+  TContext
+> => {
+  return useMutation(getCastVoteMutationOptions(options));
+};
+
+/**
+ * @summary Add or change a reaction on a venue
+ */
+export const getUpsertReactionUrl = (id: string) => {
+  return `/api/outings/${id}/reactions`;
+};
+
+export const upsertReaction = async (
+  id: string,
+  reaction: Reaction,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getUpsertReactionUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(reaction),
+  });
+};
+
+export const getUpsertReactionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertReaction>>,
+    TError,
+    { id: string; data: BodyType<Reaction> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof upsertReaction>>,
+  TError,
+  { id: string; data: BodyType<Reaction> },
+  TContext
+> => {
+  const mutationKey = ["upsertReaction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof upsertReaction>>,
+    { id: string; data: BodyType<Reaction> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return upsertReaction(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpsertReactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof upsertReaction>>
+>;
+export type UpsertReactionMutationBody = BodyType<Reaction>;
+export type UpsertReactionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add or change a reaction on a venue
+ */
+export const useUpsertReaction = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertReaction>>,
+    TError,
+    { id: string; data: BodyType<Reaction> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof upsertReaction>>,
+  TError,
+  { id: string; data: BodyType<Reaction> },
+  TContext
+> => {
+  return useMutation(getUpsertReactionMutationOptions(options));
+};
+
+/**
+ * @summary Submit a post-outing survey response
+ */
+export const getSubmitSurveyUrl = (id: string) => {
+  return `/api/outings/${id}/surveys`;
+};
+
+export const submitSurvey = async (
+  id: string,
+  surveyResponse: SurveyResponse,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getSubmitSurveyUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(surveyResponse),
+  });
+};
+
+export const getSubmitSurveyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitSurvey>>,
+    TError,
+    { id: string; data: BodyType<SurveyResponse> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitSurvey>>,
+  TError,
+  { id: string; data: BodyType<SurveyResponse> },
+  TContext
+> => {
+  const mutationKey = ["submitSurvey"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitSurvey>>,
+    { id: string; data: BodyType<SurveyResponse> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return submitSurvey(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitSurveyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitSurvey>>
+>;
+export type SubmitSurveyMutationBody = BodyType<SurveyResponse>;
+export type SubmitSurveyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a post-outing survey response
+ */
+export const useSubmitSurvey = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitSurvey>>,
+    TError,
+    { id: string; data: BodyType<SurveyResponse> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitSurvey>>,
+  TError,
+  { id: string; data: BodyType<SurveyResponse> },
+  TContext
+> => {
+  return useMutation(getSubmitSurveyMutationOptions(options));
+};
+
+/**
+ * @summary Mark the outing as revealed
+ */
+export const getRevealOutingUrl = (id: string, params: RevealOutingParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outings/${id}/reveal?${stringifiedParams}`
+    : `/api/outings/${id}/reveal`;
+};
+
+export const revealOuting = async (
+  id: string,
+  params: RevealOutingParams,
+  options?: RequestInit,
+): Promise<OutingState> => {
+  return customFetch<OutingState>(getRevealOutingUrl(id, params), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRevealOutingMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revealOuting>>,
+    TError,
+    { id: string; params: RevealOutingParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revealOuting>>,
+  TError,
+  { id: string; params: RevealOutingParams },
+  TContext
+> => {
+  const mutationKey = ["revealOuting"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revealOuting>>,
+    { id: string; params: RevealOutingParams }
+  > = (props) => {
+    const { id, params } = props ?? {};
+
+    return revealOuting(id, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RevealOutingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revealOuting>>
+>;
+
+export type RevealOutingMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark the outing as revealed
+ */
+export const useRevealOuting = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revealOuting>>,
+    TError,
+    { id: string; params: RevealOutingParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof revealOuting>>,
+  TError,
+  { id: string; params: RevealOutingParams },
+  TContext
+> => {
+  return useMutation(getRevealOutingMutationOptions(options));
+};

@@ -88,6 +88,6 @@ export interface Venue {
     afternoon: boolean;
     evening: boolean;
   };
-  dietary?: string[];
+  dietary: string[];
   description: string;
 }

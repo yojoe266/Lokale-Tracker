@@ -89,7 +89,7 @@ export default function OutingDashboardScreen() {
         setGenerating(false);
         return;
       }
-      applyGenerateResult({ outingId: outing.id, venues, plans: newPlans });
+      await applyGenerateResult({ outingId: outing.id, venues, plans: newPlans });
       router.push(`/outing/${id}/plans`);
     } catch (err) {
       setGenerateError("Couldn't reach the venue search. Check your connection and try again.");
@@ -98,17 +98,26 @@ export default function OutingDashboardScreen() {
     }
   };
 
-  const handleReveal = () => {
+  const handleReveal = async () => {
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
-    revealResults(outing.id);
-    router.push(`/outing/${id}/results`);
+    try {
+      await revealResults(outing.id);
+      router.push(`/outing/${id}/results`);
+    } catch {
+      setGenerateError("Couldn't reveal the results. Try again in a moment.");
+    }
   };
 
   const confirmRemove = (participantId: string, displayName: string) => {
-    const doRemove = () => {
-      removeParticipant(participantId);
+    const doRemove = async () => {
+      try {
+        await removeParticipant(outing.id, participantId);
+      } catch {
+        setGenerateError("Couldn't remove them. Try again in a moment.");
+        return;
+      }
       if (Platform.OS !== 'web') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
