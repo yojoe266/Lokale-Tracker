@@ -282,6 +282,14 @@ export const SearchVenuesTimeSegment = {
   Evening: "Evening",
 } as const;
 
+export type DeleteOutingParams = {
+  /**
+   * Participant id of the caller; must be the host of this outing.
+   * @minLength 1
+   */
+  actor: string;
+};
+
 export type RemoveParticipantParams = {
   /**
    * Participant id of the caller; must be the host of this outing.

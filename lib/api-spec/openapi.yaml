@@ -147,6 +147,25 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/JoinError" }
         "404": { description: Outing not found }
+  /outings/{id}/delete:
+    post:
+      operationId: deleteOuting
+      tags: [outings]
+      summary: Host deletes the outing for the entire group
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: actor
+          required: true
+          description: Participant id of the caller; must be the host of this outing.
+          schema: { type: string, minLength: 1 }
+      responses:
+        "204": { description: Deleted }
+        "403": { description: Caller is not the host }
+        "404": { description: Outing not found }
   /outings/{id}/participants/{participantId}:
     delete:
       operationId: removeParticipant

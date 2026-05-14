@@ -20,6 +20,7 @@ import type {
   CreateOutingRequest,
   CreatePlanRoundParams,
   CreatePlanRoundRequest,
+  DeleteOutingParams,
   HealthStatus,
   JoinError,
   JoinOutingRequest,
@@ -653,6 +654,103 @@ export const useJoinOuting = <
   TContext
 > => {
   return useMutation(getJoinOutingMutationOptions(options));
+};
+
+/**
+ * @summary Host deletes the outing for the entire group
+ */
+export const getDeleteOutingUrl = (id: string, params: DeleteOutingParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/outings/${id}/delete?${stringifiedParams}`
+    : `/api/outings/${id}/delete`;
+};
+
+export const deleteOuting = async (
+  id: string,
+  params: DeleteOutingParams,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteOutingUrl(id, params), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getDeleteOutingMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteOuting>>,
+    TError,
+    { id: string; params: DeleteOutingParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteOuting>>,
+  TError,
+  { id: string; params: DeleteOutingParams },
+  TContext
+> => {
+  const mutationKey = ["deleteOuting"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteOuting>>,
+    { id: string; params: DeleteOutingParams }
+  > = (props) => {
+    const { id, params } = props ?? {};
+
+    return deleteOuting(id, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteOutingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteOuting>>
+>;
+
+export type DeleteOutingMutationError = ErrorType<void>;
+
+/**
+ * @summary Host deletes the outing for the entire group
+ */
+export const useDeleteOuting = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteOuting>>,
+    TError,
+    { id: string; params: DeleteOutingParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteOuting>>,
+  TError,
+  { id: string; params: DeleteOutingParams },
+  TContext
+> => {
+  return useMutation(getDeleteOutingMutationOptions(options));
 };
 
 /**

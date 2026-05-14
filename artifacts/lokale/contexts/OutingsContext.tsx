@@ -13,6 +13,7 @@ import {
   createOuting as apiCreateOuting,
   castVote as apiCastVote,
   createPlanRound as apiCreatePlanRound,
+  deleteOuting as apiDeleteOuting,
   getOuting,
   getOutingByCode,
   getGetOutingQueryKey,
@@ -89,6 +90,8 @@ interface OutingsContextValue {
   reactions: Reaction[];
   surveys: SurveyResponse[];
   venuesByOuting: Record<string, Venue[]>;
+  linkedOutingIds: string[];
+  myParticipantIdByOuting: Record<string, string>;
   activeParticipantId: string | null;
   isLoaded: boolean;
   isSyncing: boolean;
@@ -98,6 +101,7 @@ interface OutingsContextValue {
   joinOutingByCode: (code: string, displayName: string) => Promise<JoinResult>;
   submitPreferences: (prefs: Preferences & { outingId: string }) => Promise<void>;
   removeParticipant: (outingId: string, participantId: string) => Promise<void>;
+  deleteOuting: (outingId: string) => Promise<void>;
   generatePlans: (outingId: string) => Promise<void>;
   submitVote: (outingId: string, vote: Vote) => Promise<void>;
   submitReaction: (outingId: string, reaction: Reaction) => Promise<void>;
@@ -370,19 +374,85 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
         actor: hostId,
       });
       setOutingCache(outingId, state);
-      // If this device's active participant was the one removed, drop the
-      // local link so we stop polling and route the screen guard.
+      // If this device had a link to the participant who was just removed
+      // (host kicked us, or we left ourselves), drop the link so we stop
+      // polling, the card disappears from the home list, and any open
+      // outing-scoped screen routes out via the guard.
       setDevice((d) => {
-        if (d.activeParticipantId !== participantId) return d;
-        return {
-          ...d,
-          activeParticipantId: null,
-          links: d.links.filter((l) => l.participantId !== participantId),
-        };
+        const hadLink = d.links.some((l) => l.participantId === participantId);
+        if (!hadLink) return d;
+        const links = d.links.filter((l) => l.participantId !== participantId);
+        const activeParticipantId =
+          d.activeParticipantId === participantId
+            ? null
+            : d.activeParticipantId;
+        return { ...d, links, activeParticipantId };
       });
     },
     [setOutingCache, getHostId],
   );
+
+  const deleteOuting = useCallback(
+    async (outingId: string) => {
+      const hostId = getHostId(outingId);
+      if (!hostId) throw new Error("outing not loaded");
+      await apiDeleteOuting(outingId, { actor: hostId });
+      // Drop the outing from the query cache so polling stops and the home
+      // list updates immediately.
+      queryClient.removeQueries({ queryKey: getGetOutingQueryKey(outingId) });
+      // Drop any device link pointing at a participant of this outing and
+      // clear the active participant if it lived there.
+      setDevice((d) => {
+        const remainingLinks = d.links.filter((l) => l.outingId !== outingId);
+        const removedParticipantIds = d.links
+          .filter((l) => l.outingId === outingId)
+          .map((l) => l.participantId);
+        const stillActive =
+          d.activeParticipantId &&
+          !removedParticipantIds.includes(d.activeParticipantId);
+        return {
+          links: remainingLinks,
+          activeParticipantId: stillActive ? d.activeParticipantId : null,
+        };
+      });
+    },
+    [getHostId, queryClient],
+  );
+
+  // If the polling fetch returns 404 for an outing we still have a link to,
+  // the host deleted it on another device. Clean up the local link so the
+  // home list and any outing-scoped screens recover instead of looping on a
+  // dead endpoint.
+  useEffect(() => {
+    const orphanedOutingIds = new Set<string>();
+    for (let i = 0; i < queries.length; i++) {
+      const q = queries[i];
+      const link = device.links[i];
+      if (!q?.error || !link) continue;
+      if (getHttpStatus(q.error) === 404) {
+        orphanedOutingIds.add(link.outingId);
+      }
+    }
+    if (orphanedOutingIds.size === 0) return;
+    setDevice((d) => {
+      const remainingLinks = d.links.filter(
+        (l) => !orphanedOutingIds.has(l.outingId),
+      );
+      const removedParticipantIds = d.links
+        .filter((l) => orphanedOutingIds.has(l.outingId))
+        .map((l) => l.participantId);
+      const stillActive =
+        d.activeParticipantId &&
+        !removedParticipantIds.includes(d.activeParticipantId);
+      return {
+        links: remainingLinks,
+        activeParticipantId: stillActive ? d.activeParticipantId : null,
+      };
+    });
+    for (const outingId of orphanedOutingIds) {
+      queryClient.removeQueries({ queryKey: getGetOutingQueryKey(outingId) });
+    }
+  }, [queries, device.links, queryClient]);
 
   const generatePlans = useCallback(
     async (outingId: string) => {
@@ -441,6 +511,10 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
 
   const value: OutingsContextValue = {
     ...aggregated,
+    linkedOutingIds: device.links.map((l) => l.outingId),
+    myParticipantIdByOuting: Object.fromEntries(
+      device.links.map((l) => [l.outingId, l.participantId]),
+    ),
     activeParticipantId: device.activeParticipantId,
     isLoaded,
     isSyncing,
@@ -450,6 +524,7 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     joinOutingByCode,
     submitPreferences,
     removeParticipant,
+    deleteOuting,
     generatePlans,
     submitVote,
     submitReaction,

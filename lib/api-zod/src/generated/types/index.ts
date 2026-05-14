@@ -11,6 +11,7 @@ export * from "./createOutingRequest";
 export * from "./createOutingRequestTimeSegment";
 export * from "./createPlanRoundParams";
 export * from "./createPlanRoundRequest";
+export * from "./deleteOutingParams";
 export * from "./healthStatus";
 export * from "./joinError";
 export * from "./joinErrorReason";

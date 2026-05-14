@@ -236,6 +236,28 @@ router.post("/outings/:id/join", async (req, res, next) => {
   }
 });
 
+router.post("/outings/:id/delete", async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const actor = await requireActor(req, res, id, { requireHost: true });
+    if (!actor) return;
+    // FK cascades on the participants/preferences/plans/votes/reactions/
+    // surveys tables clean up dependent rows automatically.
+    const deleted = await db
+      .delete(outingsTable)
+      .where(eq(outingsTable.id, id))
+      .returning({ id: outingsTable.id });
+    if (deleted.length === 0) {
+      res.status(404).json({ error: "outing not found" });
+      return;
+    }
+    res.status(204).end();
+  } catch (err) {
+    req.log.error({ err }, "deleteOuting failed");
+    next(err);
+  }
+});
+
 router.delete("/outings/:id/participants/:participantId", async (req, res, next) => {
   try {
     const id = String(req.params.id);

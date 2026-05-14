@@ -483,6 +483,20 @@ export const JoinOutingResponse = zod.object({
 });
 
 /**
+ * @summary Host deletes the outing for the entire group
+ */
+export const DeleteOutingParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteOutingQueryParams = zod.object({
+  actor: zod.coerce
+    .string()
+    .min(1)
+    .describe("Participant id of the caller; must be the host of this outing."),
+});
+
+/**
  * @summary Host removes a participant from the outing
  */
 export const RemoveParticipantParams = zod.object({

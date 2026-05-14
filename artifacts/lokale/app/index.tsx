@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, View, FlatList, Pressable, Platform } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View, FlatList, Pressable, Platform, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { Logo } from "../components/Logo";
@@ -18,17 +19,123 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
-  const { outings, activeParticipantId, participants } = useOutings();
+  const {
+    outings,
+    activeParticipantId,
+    participants,
+    myParticipantIdByOuting,
+    removeParticipant,
+    deleteOuting,
+  } = useOutings();
   const activeParticipant = participants.find(p => p.id === activeParticipantId);
+
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = (message: string) => {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2400);
+  };
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
+
+  // Resolve which device-side participant belongs to this outing so we know
+  // whether the long-press should delete-for-all (host) or just leave
+  // (guest). We key off the device link for THIS outing — not the global
+  // active participant — so long-press still works for outings the user
+  // isn't currently focused on.
+  const findMyParticipant = (outingId: string) => {
+    const myId = myParticipantIdByOuting[outingId];
+    if (!myId) return undefined;
+    return participants.find(p => p.outingId === outingId && p.id === myId);
+  };
+
+  const handleLongPress = (outing: Outing) => {
+    const me = findMyParticipant(outing.id);
+    const myId = myParticipantIdByOuting[outing.id];
+    // Treat "host" as: this device's participant for this outing is the
+    // outing's host. Falling back to the outing's hostId means we still get
+    // the right answer even when the participants list hasn't loaded yet.
+    const isHost = me ? me.isHost : myId === outing.hostId;
+
+    const doDelete = async () => {
+      try {
+        if (isHost) {
+          await deleteOuting(outing.id);
+          showToast(`Deleted "${outing.title}"`);
+        } else if (myId) {
+          await removeParticipant(outing.id, myId);
+          showToast(`Left "${outing.title}"`);
+        }
+      } catch {
+        showToast("Couldn't update the outing. Try again in a moment.");
+      }
+    };
+
+    const title = isHost ? `Delete "${outing.title}"?` : `Leave "${outing.title}"?`;
+    const body = isHost
+      ? "This deletes the outing for the whole group. Everyone will lose access."
+      : "You will leave this outing and it will disappear from your list. The rest of the group will still see it.";
+    const primaryLabel = isHost ? "Delete outing" : "Leave outing";
+
+    if (Platform.OS === 'web') {
+      const ok = typeof window !== 'undefined' && window.confirm(`${title}\n\n${body}`);
+      if (ok) doDelete();
+      return;
+    }
+    Alert.alert(title, body, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: primaryLabel, style: 'destructive', onPress: doDelete },
+    ]);
+  };
+
+  // Some Pressable platforms (notably web) fire a trailing `onPress` after
+  // `onLongPress` resolves. Stamp a per-card timestamp when the long-press
+  // handler fires; an `onPress` arriving within the short window is treated
+  // as that trailing event and suppressed. The TTL guarantees the flag
+  // self-clears so a later, unrelated tap is never swallowed — important
+  // for the right-click path on web where no trailing `onPress` arrives at
+  // all and a persistent flag would poison the next real click.
+  const longPressAtRef = useRef<Record<string, number>>({});
+  const PRESS_SUPPRESS_MS = 350;
 
   const renderItem = ({ item }: { item: Outing }) => {
     const itemParticipants = participants.filter(p => p.outingId === item.id && !p.removed);
     const visible = itemParticipants.slice(0, 4);
     const overflow = itemParticipants.length - visible.length;
     const isOpen = item.status === 'open';
+    const me = findMyParticipant(item.id);
+    const a11yHint = me?.isHost
+      ? 'Long press to delete this outing for the whole group'
+      : 'Long press to leave this outing';
+    const triggerLongPress = () => {
+      longPressAtRef.current[item.id] = Date.now();
+      handleLongPress(item);
+    };
     return (
       <Pressable
-        onPress={() => router.push(`/outing/${item.id}`)}
+        onPress={() => {
+          const last = longPressAtRef.current[item.id];
+          if (last && Date.now() - last < PRESS_SUPPRESS_MS) {
+            delete longPressAtRef.current[item.id];
+            return;
+          }
+          router.push(`/outing/${item.id}`);
+        }}
+        onLongPress={triggerLongPress}
+        delayLongPress={400}
+        accessibilityHint={a11yHint}
+        // On web, Pressable's onLongPress doesn't fire for right-click; wire
+        // the native context menu so right-click opens the same prompt.
+        {...(Platform.OS === 'web'
+          ? {
+              onContextMenu: (e: { preventDefault: () => void }) => {
+                e.preventDefault();
+                triggerLongPress();
+              },
+            }
+          : {})}
         style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
       >
         <View style={styles.cardHeader}>
@@ -149,6 +256,20 @@ export default function HomeScreen() {
           </View>
         }
       />
+      {toast && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.toast,
+            {
+              bottom: insets.bottom + 130,
+              backgroundColor: colors.ink,
+            },
+          ]}
+        >
+          <Text style={[styles.toastText, { color: colors.background }]}>{toast}</Text>
+        </View>
+      )}
       <View
         style={{
           position: 'absolute',
@@ -253,4 +374,14 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: 22, fontFamily: Fonts.serif, lineHeight: 28 },
   emptyBody: { fontSize: 15, marginTop: 8, fontFamily: Fonts.sansRegular, textAlign: 'center', paddingHorizontal: 32 },
+  toast: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  toastText: { fontSize: 14, fontFamily: Fonts.sansMedium },
 });
