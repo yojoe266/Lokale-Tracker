@@ -223,7 +223,7 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top + 12 }]}>
       <View style={styles.header}>
-        <Logo height={36} />
+        <Logo height={54} />
         {activeParticipant ? (
           <Text style={[styles.welcome, { color: colors.foreground }]}>
             Welcome back, {activeParticipant.displayName}.

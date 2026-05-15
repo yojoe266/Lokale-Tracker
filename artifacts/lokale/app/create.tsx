@@ -76,7 +76,7 @@ export default function CreateOutingScreen() {
         bottomOffset={100}
       >
         <View style={styles.brandHeader}>
-          <Logo height={28} />
+          <Logo height={54} />
         </View>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>The basics</Text>
 

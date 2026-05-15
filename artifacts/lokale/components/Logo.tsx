@@ -3,7 +3,7 @@ import { Asset } from "expo-asset";
 import { Image } from "expo-image";
 import { SvgUri } from "react-native-svg";
 
-const LOGO_ASPECT = 560 / 140;
+const LOGO_ASPECT = 384 / 140;
 
 const SVG_MODULE = require("../assets/images/logo.svg");
 const PNG_MODULE = require("../assets/images/logo.png");

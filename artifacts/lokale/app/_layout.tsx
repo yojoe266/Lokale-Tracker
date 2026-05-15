@@ -54,7 +54,7 @@ function RootLayoutNav() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen
         name="create"
-        options={{ title: "New outing", presentation: "modal" }}
+        options={{ title: "", presentation: "modal" }}
       />
       <Stack.Screen
         name="outing/[id]/index"
@@ -68,7 +68,7 @@ function RootLayoutNav() {
       <Stack.Screen name="outing/[id]/results" options={{ title: "Results" }} />
       <Stack.Screen
         name="join"
-        options={{ title: "Join with code", presentation: "modal" }}
+        options={{ title: "", presentation: "modal" }}
       />
     </Stack>
   );

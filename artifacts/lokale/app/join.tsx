@@ -60,7 +60,7 @@ export default function JoinScreen() {
         bottomOffset={100}
       >
         <View style={styles.brandHeader}>
-          <Logo height={32} />
+          <Logo height={54} />
         </View>
         <Text style={[styles.title, { color: colors.foreground }]}>Join an outing</Text>
         <Text style={[styles.subtitle, { color: colors.textBody }]}>
