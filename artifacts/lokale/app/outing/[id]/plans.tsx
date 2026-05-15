@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform, Linking } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
+import { Icon } from '@/components/Icon';
 import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
@@ -105,7 +105,7 @@ export default function PlansScreen() {
               <View style={styles.planHeader}>
                 <Text style={[styles.planTitle, { color: colors.cardForeground }]}>Plan {index + 1}</Text>
                 <View style={[styles.tallyChip, { backgroundColor: colors.surfaceWarm }]}>
-                  <Feather name="users" size={11} color={colors.ink} />
+                  <Icon name="users" size={11} color={colors.ink} />
                   <Text style={[styles.tallyText, { color: colors.ink }]}>
                     {tally} {tally === 1 ? 'vote' : 'votes'}
                   </Text>
@@ -145,17 +145,17 @@ export default function PlansScreen() {
                     <Text style={[styles.venueType, { color: colors.primary }]}>ACTIVITY</Text>
                     <View style={styles.reactionRow}>
                       <Pressable onPress={() => handleReaction(attraction.id, 'up')}>
-                        <Feather name="thumbs-up" size={18} color={myAttractionReaction === 'up' ? colors.secondary : colors.textMuted} />
+                        <Icon name="thumbs-up" size={18} color={myAttractionReaction === 'up' ? colors.secondary : colors.textMuted} />
                       </Pressable>
                       <Pressable onPress={() => handleReaction(attraction.id, 'down')} style={{ marginLeft: 12 }}>
-                        <Feather name="thumbs-down" size={18} color={myAttractionReaction === 'down' ? colors.destructive : colors.textMuted} />
+                        <Icon name="thumbs-down" size={18} color={myAttractionReaction === 'down' ? colors.destructive : colors.textMuted} />
                       </Pressable>
                     </View>
                   </View>
                   <Text style={[styles.venueName, { color: colors.cardForeground }]}>{attraction.name}</Text>
                   <Text style={[styles.venueDesc, { color: colors.textBody }]}>{attraction.description}</Text>
                   <Pressable onPress={() => openInMaps(attraction.address)} style={styles.mapsBtn}>
-                    <Feather name="map" size={14} color={colors.secondary} />
+                    <Icon name="map" size={14} color={colors.secondary} />
                     <Text style={{ color: colors.secondary, fontSize: 13, marginLeft: 4, fontFamily: Fonts.sansMedium }}>
                       Open in maps
                     </Text>
@@ -172,17 +172,17 @@ export default function PlansScreen() {
                     <Text style={[styles.venueType, { color: colors.primary }]}>FOOD & DRINK</Text>
                     <View style={styles.reactionRow}>
                       <Pressable onPress={() => handleReaction(food.id, 'up')}>
-                        <Feather name="thumbs-up" size={18} color={myFoodReaction === 'up' ? colors.secondary : colors.textMuted} />
+                        <Icon name="thumbs-up" size={18} color={myFoodReaction === 'up' ? colors.secondary : colors.textMuted} />
                       </Pressable>
                       <Pressable onPress={() => handleReaction(food.id, 'down')} style={{ marginLeft: 12 }}>
-                        <Feather name="thumbs-down" size={18} color={myFoodReaction === 'down' ? colors.destructive : colors.textMuted} />
+                        <Icon name="thumbs-down" size={18} color={myFoodReaction === 'down' ? colors.destructive : colors.textMuted} />
                       </Pressable>
                     </View>
                   </View>
                   <Text style={[styles.venueName, { color: colors.cardForeground }]}>{food.name}</Text>
                   <Text style={[styles.venueDesc, { color: colors.textBody }]}>{food.description}</Text>
                   <Pressable onPress={() => openInMaps(food.address)} style={styles.mapsBtn}>
-                    <Feather name="map" size={14} color={colors.secondary} />
+                    <Icon name="map" size={14} color={colors.secondary} />
                     <Text style={{ color: colors.secondary, fontSize: 13, marginLeft: 4, fontFamily: Fonts.sansMedium }}>
                       Open in maps
                     </Text>

@@ -7,7 +7,6 @@ import {
   DMSerifDisplay_400Regular,
   useFonts,
 } from "@expo-google-fonts/dm-serif-display";
-import { Feather } from "@expo/vector-icons";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -97,7 +96,6 @@ export default function RootLayout() {
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSerifDisplay_400Regular,
-    ...Feather.font,
   });
 
   const [minDelayElapsed, setMinDelayElapsed] = useState(false);

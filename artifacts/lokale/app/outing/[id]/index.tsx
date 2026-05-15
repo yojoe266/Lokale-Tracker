@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Platform, ScrollView, Alert } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
+import { Icon } from '@/components/Icon';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 
@@ -164,11 +164,11 @@ export default function OutingDashboardScreen() {
 
         <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.infoRow}>
-            <Feather name="map-pin" size={16} color={colors.textMuted} />
+            <Icon name="map-pin" size={16} color={colors.textMuted} />
             <Text style={[styles.infoText, { color: colors.cardForeground }]}>{outing.locationLabel}</Text>
           </View>
           <View style={styles.infoRow}>
-            <Feather name="clock" size={16} color={colors.textMuted} />
+            <Icon name="clock" size={16} color={colors.textMuted} />
             <Text style={[styles.infoText, { color: colors.cardForeground }]}>{outing.timeSegment}</Text>
           </View>
         </View>
@@ -182,7 +182,7 @@ export default function OutingDashboardScreen() {
                 style={[styles.copyBtn, { backgroundColor: colors.surfaceWarm }]}
                 onPress={handleCopyCode}
               >
-                <Feather name={codeCopied ? 'check' : 'copy'} size={14} color={colors.ink} />
+                <Icon name={codeCopied ? 'check' : 'copy'} size={14} color={colors.ink} />
                 <Text style={{ color: colors.ink, fontSize: 12, marginLeft: 6, fontFamily: Fonts.sansMedium }}>
                   {codeCopied ? 'Copied' : 'Copy'}
                 </Text>
@@ -307,9 +307,9 @@ export default function OutingDashboardScreen() {
                       ]}
                     >
                       {step.state === 'done' ? (
-                        <Feather name="check" size={14} color={colors.secondaryForeground} />
+                        <Icon name="check" size={14} color={colors.secondaryForeground} />
                       ) : step.state === 'locked' ? (
-                        <Feather name="lock" size={12} color={colors.textMuted} />
+                        <Icon name="lock" size={12} color={colors.textMuted} />
                       ) : (
                         <Text style={{ color: colors.primary, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
                           {idx + 1}
@@ -321,7 +321,7 @@ export default function OutingDashboardScreen() {
                       <Text style={[styles.stepHelp, { color: helpColor }]}>{step.help}</Text>
                     </View>
                     {tappable && (
-                      <Feather name="chevron-right" size={18} color={colors.textMuted} />
+                      <Icon name="chevron-right" size={18} color={colors.textMuted} />
                     )}
                   </Pressable>
                 );
@@ -351,9 +351,9 @@ export default function OutingDashboardScreen() {
                 </View>
                 <View style={styles.participantActions}>
                   {hasPref ? (
-                    <Feather name="check-circle" size={20} color={colors.secondary} />
+                    <Icon name="check-circle" size={20} color={colors.secondary} />
                   ) : (
-                    <Feather name="clock" size={20} color={colors.textMuted} />
+                    <Icon name="clock" size={20} color={colors.textMuted} />
                   )}
                   {isHost && !p.isHost && outing.status === 'open' && (
                     <Pressable
@@ -362,7 +362,7 @@ export default function OutingDashboardScreen() {
                       accessibilityLabel={`Remove ${p.displayName} from outing`}
                       style={styles.kebabBtn}
                     >
-                      <Feather name="more-vertical" size={18} color={colors.textMuted} />
+                      <Icon name="more-vertical" size={18} color={colors.textMuted} />
                     </Pressable>
                   )}
                 </View>

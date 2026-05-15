@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, FlatList, Pressable, Platform, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { useOutings } from "../contexts/OutingsContext";
 import { useColors } from "../hooks/useColors";
@@ -160,7 +160,7 @@ export default function HomeScreen() {
           </View>
         </View>
         <View style={styles.metaRow}>
-          <Feather name="map-pin" size={13} color={colors.textMuted} />
+          <Icon name="map-pin" size={13} color={colors.textMuted} />
           <Text style={[styles.metaText, { color: colors.textBody }]} numberOfLines={1}>
             {item.locationLabel}
           </Text>
@@ -172,7 +172,7 @@ export default function HomeScreen() {
               { backgroundColor: colors.surfaceWarm, borderColor: colors.border },
             ]}
           >
-            <Feather name="clock" size={11} color={colors.ink} />
+            <Icon name="clock" size={11} color={colors.ink} />
             <Text style={[styles.timeChipText, { color: colors.ink }]}>{item.timeSegment}</Text>
           </View>
         </View>
@@ -291,7 +291,7 @@ export default function HomeScreen() {
             gap: 8,
           }}
         >
-          <Feather name="plus" size={18} color={colors.primaryForeground} />
+          <Icon name="plus" size={18} color={colors.primaryForeground} />
           <Text style={{ color: colors.primaryForeground, fontFamily: Fonts.sansMedium, fontSize: 16 }}>
             Create outing
           </Text>
@@ -307,7 +307,7 @@ export default function HomeScreen() {
             gap: 8,
           }}
         >
-          <Feather name="log-in" size={14} color={colors.ink} />
+          <Icon name="log-in" size={14} color={colors.ink} />
           <Text style={{ color: colors.ink, fontFamily: Fonts.sansMedium, fontSize: 14 }}>
             Join with code
           </Text>

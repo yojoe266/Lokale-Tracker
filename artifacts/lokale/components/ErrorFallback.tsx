@@ -1,4 +1,3 @@
-import { Feather } from "@expo/vector-icons";
 import { reloadAppAsync } from "expo";
 import React, { useState } from "react";
 import {
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Icon } from "@/components/Icon";
 import { useColors } from "@/hooks/useColors";
 import { Fonts } from "@/lib/theme";
 
@@ -65,7 +65,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
             },
           ]}
         >
-          <Feather name="alert-circle" size={20} color={colors.foreground} />
+          <Icon name="alert-circle" size={20} color={colors.foreground} />
         </Pressable>
       ) : null}
 
@@ -132,7 +132,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                     { opacity: pressed ? 0.6 : 1 },
                   ]}
                 >
-                  <Feather name="x" size={24} color={colors.foreground} />
+                  <Icon name="x" size={24} color={colors.foreground} />
                 </Pressable>
               </View>
 
