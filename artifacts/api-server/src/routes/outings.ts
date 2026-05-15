@@ -26,6 +26,7 @@ import {
   findOutingByCode,
   generateUniqueCode,
   getOutingState,
+  getOutingVenues,
   newId,
 } from "../lib/outing-store";
 import { searchVenues } from "../lib/geoapify";
@@ -159,6 +160,21 @@ router.get("/outings/:id", async (req, res, next) => {
     await sendState(res, String(req.params.id));
   } catch (err) {
     req.log.error({ err }, "getOuting failed");
+    next(err);
+  }
+});
+
+router.get("/outings/:id/venues", async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const result = await getOutingVenues(id);
+    if (!result) {
+      res.status(404).json({ error: "outing not found" });
+      return;
+    }
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "getOutingVenues failed");
     next(err);
   }
 });
@@ -415,7 +431,7 @@ router.post("/outings/:id/plans", async (req, res, next) => {
         editedAt: p.editedAt,
       }));
 
-    const fsq = await searchVenues(outingRow.lat, outingRow.lng);
+    const fsq = await searchVenues(outingRow.lat, outingRow.lng, req.log);
     const venues = [...fsq.attractions, ...fsq.foods];
     if (venues.length === 0) {
       res.status(422).json({ error: "no venues found near this location" });

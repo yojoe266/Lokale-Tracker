@@ -195,6 +195,16 @@ export interface OutingState {
   votes: Vote[];
   reactions: Reaction[];
   surveys: SurveyResponse[];
+}
+
+/**
+ * Venue catalog for an outing's current plan round. `version` matches the
+outing's `regenerationsUsed`, so clients can compare against the
+polled outing state and only refetch when it has changed.
+
+ */
+export interface OutingVenues {
+  version: number;
   venues: Venue[];
 }
 

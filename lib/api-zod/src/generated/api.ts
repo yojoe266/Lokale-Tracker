@@ -206,30 +206,6 @@ export const CreateOutingResponse = zod.object({
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
     }),
   ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
-    }),
-  ),
 });
 
 /**
@@ -334,31 +310,50 @@ export const GetOutingResponse = zod.object({
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
     }),
   ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
-    }),
-  ),
 });
+
+/**
+ * Returned separately from `getOuting` so the polled outing payload stays
+small. The `version` field equals the outing's `regenerationsUsed`;
+clients should refetch only when that value changes.
+
+ * @summary Get the venue catalog for an outing's current plan round
+ */
+export const GetOutingVenuesParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetOutingVenuesResponse = zod
+  .object({
+    version: zod.number(),
+    venues: zod.array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        type: zod.enum(["attraction", "food"]),
+        categories: zod.array(zod.string()),
+        neighborhood: zod.string(),
+        address: zod.string(),
+        vibes: zod.array(zod.string()),
+        priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
+        accessibility: zod.object({
+          wheelchair: zod.boolean().nullable(),
+          stepFree: zod.boolean().nullable(),
+          quietSpace: zod.boolean().nullable(),
+        }),
+        openingHours: zod.object({
+          morning: zod.boolean(),
+          afternoon: zod.boolean(),
+          evening: zod.boolean(),
+        }),
+        dietary: zod.array(zod.string()),
+        description: zod.string(),
+      }),
+    ),
+  })
+  .describe(
+    "Venue catalog for an outing's current plan round. `version` matches the\nouting's `regenerationsUsed`, so clients can compare against the\npolled outing state and only refetch when it has changed.\n",
+  );
 
 /**
  * @summary Join an outing as a new participant
@@ -452,30 +447,6 @@ export const JoinOutingResponse = zod.object({
         outingId: zod.string(),
         participantId: zod.string(),
         response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
-      }),
-    ),
-    venues: zod.array(
-      zod.object({
-        id: zod.string(),
-        name: zod.string(),
-        type: zod.enum(["attraction", "food"]),
-        categories: zod.array(zod.string()),
-        neighborhood: zod.string(),
-        address: zod.string(),
-        vibes: zod.array(zod.string()),
-        priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-        accessibility: zod.object({
-          wheelchair: zod.boolean().nullable(),
-          stepFree: zod.boolean().nullable(),
-          quietSpace: zod.boolean().nullable(),
-        }),
-        openingHours: zod.object({
-          morning: zod.boolean(),
-          afternoon: zod.boolean(),
-          evening: zod.boolean(),
-        }),
-        dietary: zod.array(zod.string()),
-        description: zod.string(),
       }),
     ),
   }),
@@ -592,30 +563,6 @@ export const RemoveParticipantResponse = zod.object({
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
     }),
   ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
-    }),
-  ),
 });
 
 /**
@@ -716,30 +663,6 @@ export const UpsertPreferencesResponse = zod.object({
       outingId: zod.string(),
       participantId: zod.string(),
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
-    }),
-  ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
     }),
   ),
 });
@@ -847,30 +770,6 @@ export const CreatePlanRoundResponse = zod.object({
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
     }),
   ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
-    }),
-  ),
 });
 
 /**
@@ -965,30 +864,6 @@ export const CastVoteResponse = zod.object({
       outingId: zod.string(),
       participantId: zod.string(),
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
-    }),
-  ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
     }),
   ),
 });
@@ -1087,30 +962,6 @@ export const UpsertReactionResponse = zod.object({
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
     }),
   ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
-    }),
-  ),
 });
 
 /**
@@ -1205,30 +1056,6 @@ export const SubmitSurveyResponse = zod.object({
       outingId: zod.string(),
       participantId: zod.string(),
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
-    }),
-  ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
     }),
   ),
 });
@@ -1326,30 +1153,6 @@ export const RevealOutingResponse = zod.object({
       outingId: zod.string(),
       participantId: zod.string(),
       response: zod.enum(["we_went", "didnt_go", "havent_decided"]),
-    }),
-  ),
-  venues: zod.array(
-    zod.object({
-      id: zod.string(),
-      name: zod.string(),
-      type: zod.enum(["attraction", "food"]),
-      categories: zod.array(zod.string()),
-      neighborhood: zod.string(),
-      address: zod.string(),
-      vibes: zod.array(zod.string()),
-      priceLevel: zod.union([zod.literal(1), zod.literal(2), zod.literal(3)]),
-      accessibility: zod.object({
-        wheelchair: zod.boolean().nullable(),
-        stepFree: zod.boolean().nullable(),
-        quietSpace: zod.boolean().nullable(),
-      }),
-      openingHours: zod.object({
-        morning: zod.boolean(),
-        afternoon: zod.boolean(),
-        evening: zod.boolean(),
-      }),
-      dietary: zod.array(zod.string()),
-      description: zod.string(),
     }),
   ),
 });

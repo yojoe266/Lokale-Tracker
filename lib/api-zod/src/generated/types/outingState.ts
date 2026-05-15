@@ -11,7 +11,6 @@ import type { Plan } from "./plan";
 import type { Preferences } from "./preferences";
 import type { Reaction } from "./reaction";
 import type { SurveyResponse } from "./surveyResponse";
-import type { Venue } from "./venue";
 import type { Vote } from "./vote";
 
 export interface OutingState {
@@ -22,5 +21,4 @@ export interface OutingState {
   votes: Vote[];
   reactions: Reaction[];
   surveys: SurveyResponse[];
-  venues: Venue[];
 }

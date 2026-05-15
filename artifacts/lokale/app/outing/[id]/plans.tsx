@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform, Linking } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,12 +19,58 @@ export default function PlansScreen() {
 
   useRedirectIfRemoved(id);
 
-  const outing = outings.find(o => o.id === id);
-  const outingPlans = plans.filter(p => p.outingId === id && p.generationRound === outing?.regenerationsUsed);
-  const myVote = votes.find(v => v.participantId === activeParticipantId && outingPlans.some(p => p.id === v.planId));
-  const voteCounts: Record<string, number> = {};
-  outingPlans.forEach(p => { voteCounts[p.id] = 0; });
-  votes.forEach(v => { if (voteCounts[v.planId] !== undefined) voteCounts[v.planId]++; });
+  const outing = useMemo(() => outings.find(o => o.id === id), [outings, id]);
+  const outingPlans = useMemo(
+    () => plans.filter(p => p.outingId === id && p.generationRound === outing?.regenerationsUsed),
+    [plans, id, outing?.regenerationsUsed],
+  );
+  const myVote = useMemo(
+    () => votes.find(v => v.participantId === activeParticipantId && outingPlans.some(p => p.id === v.planId)),
+    [votes, activeParticipantId, outingPlans],
+  );
+  const voteCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    outingPlans.forEach(p => { counts[p.id] = 0; });
+    votes.forEach(v => { if (counts[v.planId] !== undefined) counts[v.planId]++; });
+    return counts;
+  }, [outingPlans, votes]);
+
+  // Pre-compute the per-plan derived state once per (plans, venues, vote,
+  // reactions) change so the map callback below doesn't redo work on every
+  // poll-driven re-render. Each entry is also self-stable: when nothing
+  // visible has changed, the derived references are reused.
+  const planRows = useMemo(() => {
+    return outingPlans.map((plan, index) => {
+      const attraction = venues.find(v => v.id === plan.attractionId);
+      const food = venues.find(v => v.id === plan.foodId);
+      const isSelected = myVote?.planId === plan.id;
+      const myAttractionReaction = reactions.find(
+        r => r.participantId === activeParticipantId && r.venueId === plan.attractionId,
+      )?.value;
+      const myFoodReaction = reactions.find(
+        r => r.participantId === activeParticipantId && r.venueId === plan.foodId,
+      )?.value;
+      const aPrice = attraction?.priceLevel ?? 0;
+      const fPrice = food?.priceLevel ?? 0;
+      const combinedPrice = Math.max(aPrice, fPrice) || 1;
+      const tally = voteCounts[plan.id] ?? 0;
+      const vibeSet = Array.from(
+        new Set([...(attraction?.vibes ?? []), ...(food?.vibes ?? [])]),
+      ).slice(0, 3);
+      return {
+        plan,
+        index,
+        attraction,
+        food,
+        isSelected,
+        myAttractionReaction,
+        myFoodReaction,
+        combinedPrice,
+        tally,
+        vibeSet,
+      };
+    });
+  }, [outingPlans, venues, myVote?.planId, reactions, activeParticipantId, voteCounts]);
 
   if (!outing || outingPlans.length === 0) {
     return (
@@ -74,22 +120,7 @@ export default function PlansScreen() {
           Pick the one you'd actually go to. You can change your vote until the host reveals results.
         </Text>
 
-        {outingPlans.map((plan, index) => {
-          const attraction = venues.find(v => v.id === plan.attractionId);
-          const food = venues.find(v => v.id === plan.foodId);
-          const isSelected = myVote?.planId === plan.id;
-
-          const myAttractionReaction = reactions.find(r => r.participantId === activeParticipantId && r.venueId === plan.attractionId)?.value;
-          const myFoodReaction = reactions.find(r => r.participantId === activeParticipantId && r.venueId === plan.foodId)?.value;
-
-          const aPrice = attraction?.priceLevel ?? 0;
-          const fPrice = food?.priceLevel ?? 0;
-          const combinedPrice = Math.max(aPrice, fPrice) || 1;
-          const tally = voteCounts[plan.id] ?? 0;
-          const vibeSet = Array.from(
-            new Set([...(attraction?.vibes ?? []), ...(food?.vibes ?? [])]),
-          ).slice(0, 3);
-
+        {planRows.map(({ plan, index, attraction, food, isSelected, myAttractionReaction, myFoodReaction, combinedPrice, tally, vibeSet }) => {
           return (
             <View
               key={plan.id}

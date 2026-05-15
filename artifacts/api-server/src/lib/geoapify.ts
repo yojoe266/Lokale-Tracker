@@ -206,6 +206,8 @@ export async function resolveLocation(
   return { label, lat: first.lat, lng: first.lon };
 }
 
+const SEARCH_RADIUS_M = 5000;
+
 async function searchNearby(
   lat: number,
   lng: number,
@@ -215,7 +217,7 @@ async function searchNearby(
   const data = await geoapifyFetch<GeoapifyFeatureCollection>("/v2/places", {
     categories: categories.join(","),
     // Geoapify circle filter expects `circle:lon,lat,radiusMeters`.
-    filter: `circle:${lng},${lat},5000`,
+    filter: `circle:${lng},${lat},${SEARCH_RADIUS_M}`,
     bias: `proximity:${lng},${lat}`,
     limit: "20",
   });
@@ -224,13 +226,70 @@ async function searchNearby(
     .filter((v): v is Venue => v !== null);
 }
 
+// In-memory TTL cache for the (slow, network-bound, quota-limited) Geoapify
+// venue search. Keyed by location rounded to ~110m precision plus the
+// (currently fixed) category set, so two regenerations of the same outing
+// served back-to-back skip the network entirely. The cache is process-local;
+// a server restart starts cold.
+const VENUE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const VENUE_CACHE_MAX_ENTRIES = 200;
+const VENUE_CACHE_PRECISION = 3;
+
+interface VenueCacheEntry {
+  expiresAt: number;
+  value: { attractions: Venue[]; foods: Venue[] };
+}
+
+const venueCache = new Map<string, VenueCacheEntry>();
+
+interface CacheLogger {
+  info: (obj: object, msg?: string) => void;
+}
+
+function venueCacheKey(lat: number, lng: number): string {
+  const rLat = lat.toFixed(VENUE_CACHE_PRECISION);
+  const rLng = lng.toFixed(VENUE_CACHE_PRECISION);
+  const cats = `${ATTRACTION_CATEGORIES.join(",")}|${FOOD_CATEGORIES.join(",")}`;
+  // Radius is part of the key so a future change to SEARCH_RADIUS_M
+  // (or per-call radii, if we ever add them) doesn't silently serve
+  // stale entries from a different search footprint.
+  return `${rLat},${rLng}:r${SEARCH_RADIUS_M}:${cats}`;
+}
+
 export async function searchVenues(
   lat: number,
   lng: number,
+  log?: CacheLogger,
 ): Promise<{ attractions: Venue[]; foods: Venue[] }> {
+  const key = venueCacheKey(lat, lng);
+  const now = Date.now();
+  const hit = venueCache.get(key);
+  if (hit && hit.expiresAt > now) {
+    // Re-insert to keep insertion-order LRU semantics: the most recently
+    // used key sits at the tail and the oldest gets evicted first.
+    venueCache.delete(key);
+    venueCache.set(key, hit);
+    log?.info(
+      { cache: "venues", event: "hit", key, size: venueCache.size },
+      "geoapify cache hit",
+    );
+    return hit.value;
+  }
+  if (hit) venueCache.delete(key);
+  log?.info(
+    { cache: "venues", event: "miss", key, size: venueCache.size },
+    "geoapify cache miss",
+  );
   const [attractions, foods] = await Promise.all([
     searchNearby(lat, lng, ATTRACTION_CATEGORIES, "attraction"),
     searchNearby(lat, lng, FOOD_CATEGORIES, "food"),
   ]);
-  return { attractions, foods };
+  const value = { attractions, foods };
+  venueCache.set(key, { value, expiresAt: now + VENUE_CACHE_TTL_MS });
+  while (venueCache.size > VENUE_CACHE_MAX_ENTRIES) {
+    const oldest = venueCache.keys().next().value;
+    if (oldest === undefined) break;
+    venueCache.delete(oldest);
+  }
+  return value;
 }

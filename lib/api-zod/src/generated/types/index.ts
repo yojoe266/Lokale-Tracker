@@ -22,6 +22,7 @@ export * from "./outingState";
 export * from "./outingStatus";
 export * from "./outingSummary";
 export * from "./outingTimeSegment";
+export * from "./outingVenues";
 export * from "./participant";
 export * from "./plan";
 export * from "./planAccessibilityFlag";

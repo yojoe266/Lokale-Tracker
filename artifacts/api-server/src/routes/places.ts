@@ -46,7 +46,7 @@ router.get("/places/venues", async (req, res, next) => {
       return;
     }
     const { lat, lng, timeSegment } = parsed.data;
-    const result = await searchVenues(lat, lng);
+    const result = await searchVenues(lat, lng, req.log);
     // Honor the timeSegment contract by filtering out venues that aren't open
     // during the requested window. The Geoapify mapper defaults missing hours
     // data to "open" in all three buckets, so this only drops venues whose

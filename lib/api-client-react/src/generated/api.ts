@@ -27,6 +27,7 @@ import type {
   JoinOutingResult,
   OutingState,
   OutingSummary,
+  OutingVenues,
   Preferences,
   Reaction,
   RemoveParticipantParams,
@@ -561,6 +562,97 @@ export function useGetOuting<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetOutingQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returned separately from `getOuting` so the polled outing payload stays
+small. The `version` field equals the outing's `regenerationsUsed`;
+clients should refetch only when that value changes.
+
+ * @summary Get the venue catalog for an outing's current plan round
+ */
+export const getGetOutingVenuesUrl = (id: string) => {
+  return `/api/outings/${id}/venues`;
+};
+
+export const getOutingVenues = async (
+  id: string,
+  options?: RequestInit,
+): Promise<OutingVenues> => {
+  return customFetch<OutingVenues>(getGetOutingVenuesUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOutingVenuesQueryKey = (id: string) => {
+  return [`/api/outings/${id}/venues`] as const;
+};
+
+export const getGetOutingVenuesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOutingVenues>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOutingVenues>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetOutingVenuesQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOutingVenues>>> = ({
+    signal,
+  }) => getOutingVenues(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOutingVenues>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetOutingVenuesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOutingVenues>>
+>;
+export type GetOutingVenuesQueryError = ErrorType<void>;
+
+/**
+ * @summary Get the venue catalog for an outing's current plan round
+ */
+
+export function useGetOutingVenues<
+  TData = Awaited<ReturnType<typeof getOutingVenues>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOutingVenues>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetOutingVenuesQueryOptions(id, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

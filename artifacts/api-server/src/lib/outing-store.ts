@@ -18,7 +18,6 @@ import type {
   Preferences,
   Reaction,
   SurveyResponse,
-  Venue,
   Vote,
 } from "@workspace/api-zod";
 
@@ -159,7 +158,25 @@ export async function getOutingState(outingId: string): Promise<OutingState | nu
     votes: votes.map(toVote),
     reactions: reactions.map(toReaction),
     surveys: surveys.map(toSurvey),
-    venues: (outingRow.venuesJson as Venue[] | null) ?? [],
+  };
+}
+
+export async function getOutingVenues(
+  outingId: string,
+): Promise<{ version: number; venues: import("@workspace/api-zod").Venue[] } | null> {
+  const [row] = await db
+    .select({
+      regenerationsUsed: outingsTable.regenerationsUsed,
+      venuesJson: outingsTable.venuesJson,
+    })
+    .from(outingsTable)
+    .where(eq(outingsTable.id, outingId))
+    .limit(1);
+  if (!row) return null;
+  return {
+    version: row.regenerationsUsed,
+    venues:
+      (row.venuesJson as import("@workspace/api-zod").Venue[] | null) ?? [],
   };
 }
 

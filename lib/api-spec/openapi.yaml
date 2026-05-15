@@ -120,6 +120,27 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/OutingState" }
         "404": { description: Not found }
+  /outings/{id}/venues:
+    get:
+      operationId: getOutingVenues
+      tags: [outings]
+      summary: Get the venue catalog for an outing's current plan round
+      description: |
+        Returned separately from `getOuting` so the polled outing payload stays
+        small. The `version` field equals the outing's `regenerationsUsed`;
+        clients should refetch only when that value changes.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Venue catalog
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutingVenues" }
+        "404": { description: Not found }
   /outings/{id}/join:
     post:
       operationId: joinOuting
@@ -537,9 +558,6 @@ components:
         surveys:
           type: array
           items: { $ref: "#/components/schemas/SurveyResponse" }
-        venues:
-          type: array
-          items: { $ref: "#/components/schemas/Venue" }
       required:
         - outing
         - participants
@@ -548,7 +566,18 @@ components:
         - votes
         - reactions
         - surveys
-        - venues
+    OutingVenues:
+      type: object
+      description: |
+        Venue catalog for an outing's current plan round. `version` matches the
+        outing's `regenerationsUsed`, so clients can compare against the
+        polled outing state and only refetch when it has changed.
+      properties:
+        version: { type: integer }
+        venues:
+          type: array
+          items: { $ref: "#/components/schemas/Venue" }
+      required: [version, venues]
     CreateOutingRequest:
       type: object
       properties:

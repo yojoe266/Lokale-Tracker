@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   createOuting as apiCreateOuting,
   castVote as apiCastVote,
@@ -16,7 +16,9 @@ import {
   deleteOuting as apiDeleteOuting,
   getOuting,
   getOutingByCode,
+  getOutingVenues,
   getGetOutingQueryKey,
+  getGetOutingVenuesQueryKey,
   joinOuting as apiJoinOuting,
   removeParticipant as apiRemoveParticipant,
   revealOuting as apiRevealOuting,
@@ -25,6 +27,7 @@ import {
   upsertReaction as apiUpsertReaction,
   type CreateOutingRequest,
   type OutingState,
+  type OutingVenues,
 } from "@workspace/api-client-react";
 
 // The generated client throws on non-2xx responses with an `ApiError`-shaped
@@ -152,7 +155,6 @@ function fromOutingState(state: OutingState, outingId: string) {
     votes: state.votes as Vote[],
     reactions: state.reactions as Reaction[],
     surveys: state.surveys as SurveyResponse[],
-    venues: (state.venues ?? []) as Venue[],
     outingId,
   };
 }
@@ -202,18 +204,62 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     })),
   });
 
-  const isSyncing = queries.some((q) => q.isFetching);
+  // Pull only the per-outing data references out of the polled queries.
+  // React Query uses structural sharing, so these stay reference-stable
+  // across no-op poll ticks — that's what lets the downstream `useMemo`
+  // skip re-aggregating when nothing visible has changed.
+  const outingDatas = queries.map((q) => q.data ?? null);
+  const fetchingFlags = queries.map((q) => q.isFetching);
+  const errors = queries.map((q) => q.error ?? null);
+
+  // Venue catalog is fetched separately so the 5-second poll payload stays
+  // small (no full venue list on every tick). The query key includes the
+  // outing's `regenerationsUsed` so React Query treats each plan round as a
+  // brand-new key and only fetches once per round; old keys go cold and the
+  // cached data sticks around for instant access until evicted.
+  const venueQueries = useQueries({
+    queries: device.links.map((link, i) => {
+      const data = outingDatas[i];
+      const version = data?.outing.regenerationsUsed ?? 0;
+      return {
+        queryKey: [...getGetOutingVenuesQueryKey(link.outingId), version],
+        queryFn: () => getOutingVenues(link.outingId),
+        // Venues only change when a new plan round is generated — and that
+        // bumps `regenerationsUsed`, which changes the query key above.
+        // Within a single round the data is immutable, so we don't need
+        // to poll for it.
+        staleTime: Infinity,
+        refetchInterval: false as const,
+        refetchOnWindowFocus: false,
+        // When `regenerationsUsed` ticks up the query key changes; without
+        // this the venues array would briefly drop to `undefined` and the
+        // plans screen would render empty venue sections until the new
+        // fetch lands. Keeping the previous round's venues smooths that
+        // gap — they're still valid for the prior round's plan ids and are
+        // overwritten as soon as the new payload arrives.
+        placeholderData: keepPreviousData,
+        enabled: isLoaded && version > 0,
+      };
+    }),
+  });
+  const venueDatas = venueQueries.map((q) => q.data ?? null);
+
+  const isSyncing = fetchingFlags.some(Boolean);
 
   // Surface the most recent fetch error in a single banner field. Cleared on
   // any successful fetch.
   useEffect(() => {
-    const firstError = queries.find((q) => q.error)?.error as Error | undefined;
+    const firstError = errors.find((e) => e) as Error | undefined;
     if (firstError) {
       setSyncError(firstError.message);
-    } else if (queries.some((q) => q.isSuccess)) {
+    } else if (outingDatas.some((d) => d != null)) {
       setSyncError(null);
     }
-  }, [queries]);
+    // The deps below intentionally use the per-element references rather
+    // than the outer arrays — `queries` returns a new array each render
+    // even when no data changed, which would cause this effect to thrash.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...errors, ...outingDatas]);
 
   const aggregated = useMemo(() => {
     const outings: Outing[] = [];
@@ -224,11 +270,11 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     const reactions: Reaction[] = [];
     const surveys: SurveyResponse[] = [];
     const venuesByOuting: Record<string, Venue[]> = {};
-    for (let i = 0; i < queries.length; i++) {
-      const q = queries[i];
+    for (let i = 0; i < device.links.length; i++) {
+      const data = outingDatas[i];
       const link = device.links[i];
-      if (!q.data || !link) continue;
-      const v = fromOutingState(q.data, link.outingId);
+      if (!data || !link) continue;
+      const v = fromOutingState(data, link.outingId);
       outings.push(v.outing);
       participants.push(...v.participants);
       preferences.push(...v.preferences);
@@ -236,7 +282,8 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
       votes.push(...v.votes);
       reactions.push(...v.reactions);
       surveys.push(...v.surveys);
-      venuesByOuting[link.outingId] = v.venues;
+      const venueData = venueDatas[i];
+      venuesByOuting[link.outingId] = (venueData?.venues ?? []) as Venue[];
     }
     return {
       outings,
@@ -248,7 +295,11 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
       surveys,
       venuesByOuting,
     };
-  }, [queries, device.links]);
+    // Same rationale as the effect above: we depend on each per-outing data
+    // reference (which React Query keeps stable across no-op refetches) so
+    // the aggregation only re-runs when something actually changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device.links, ...outingDatas, ...venueDatas]);
 
   const setOutingCache = useCallback(
     (outingId: string, state: OutingState) => {
@@ -425,11 +476,11 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
   // dead endpoint.
   useEffect(() => {
     const orphanedOutingIds = new Set<string>();
-    for (let i = 0; i < queries.length; i++) {
-      const q = queries[i];
+    for (let i = 0; i < device.links.length; i++) {
+      const err = errors[i];
       const link = device.links[i];
-      if (!q?.error || !link) continue;
-      if (getHttpStatus(q.error) === 404) {
+      if (!err || !link) continue;
+      if (getHttpStatus(err) === 404) {
         orphanedOutingIds.add(link.outingId);
       }
     }
@@ -451,8 +502,13 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     });
     for (const outingId of orphanedOutingIds) {
       queryClient.removeQueries({ queryKey: getGetOutingQueryKey(outingId) });
+      queryClient.removeQueries({
+        queryKey: getGetOutingVenuesQueryKey(outingId),
+      });
     }
-  }, [queries, device.links, queryClient]);
+    // Same per-element dep rationale as elsewhere in this file.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device.links, queryClient, ...errors]);
 
   const generatePlans = useCallback(
     async (outingId: string) => {
@@ -509,29 +565,69 @@ export function OutingsProvider({ children }: { children: React.ReactNode }) {
     [setOutingCache, getHostId],
   );
 
-  const value: OutingsContextValue = {
-    ...aggregated,
-    linkedOutingIds: device.links.map((l) => l.outingId),
-    myParticipantIdByOuting: Object.fromEntries(
-      device.links.map((l) => [l.outingId, l.participantId]),
-    ),
-    activeParticipantId: device.activeParticipantId,
-    isLoaded,
-    isSyncing,
-    syncError,
-    setActiveParticipant,
-    createOuting,
-    joinOutingByCode,
-    submitPreferences,
-    removeParticipant,
-    deleteOuting,
-    generatePlans,
-    submitVote,
-    submitReaction,
-    submitSurvey,
-    revealResults,
-    refreshOuting,
-  };
+  // Memoize the per-device derived bits separately from the rest of the
+  // value so they don't get a fresh reference every render.
+  const linkedOutingIds = useMemo(
+    () => device.links.map((l) => l.outingId),
+    [device.links],
+  );
+  const myParticipantIdByOuting = useMemo(
+    () =>
+      Object.fromEntries(
+        device.links.map((l) => [l.outingId, l.participantId]),
+      ),
+    [device.links],
+  );
+
+  // Stabilize the outer context object so consumers that only read static
+  // callbacks or one slice of state don't re-render on every poll tick.
+  // Without this, the `value` literal would be a fresh object on every
+  // render of OutingsProvider — even when `aggregated` was reference-equal
+  // to its previous value.
+  const value = useMemo<OutingsContextValue>(
+    () => ({
+      ...aggregated,
+      linkedOutingIds,
+      myParticipantIdByOuting,
+      activeParticipantId: device.activeParticipantId,
+      isLoaded,
+      isSyncing,
+      syncError,
+      setActiveParticipant,
+      createOuting,
+      joinOutingByCode,
+      submitPreferences,
+      removeParticipant,
+      deleteOuting,
+      generatePlans,
+      submitVote,
+      submitReaction,
+      submitSurvey,
+      revealResults,
+      refreshOuting,
+    }),
+    [
+      aggregated,
+      linkedOutingIds,
+      myParticipantIdByOuting,
+      device.activeParticipantId,
+      isLoaded,
+      isSyncing,
+      syncError,
+      setActiveParticipant,
+      createOuting,
+      joinOutingByCode,
+      submitPreferences,
+      removeParticipant,
+      deleteOuting,
+      generatePlans,
+      submitVote,
+      submitReaction,
+      submitSurvey,
+      revealResults,
+      refreshOuting,
+    ],
+  );
 
   return <OutingsContext.Provider value={value}>{children}</OutingsContext.Provider>;
 }
