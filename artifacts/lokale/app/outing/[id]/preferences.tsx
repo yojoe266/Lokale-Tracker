@@ -10,9 +10,30 @@ import { useRedirectIfRemoved } from '@/hooks/useRedirectIfRemoved';
 import { Fonts } from '@/lib/theme';
 
 const BUDGET_OPTIONS = [1, 2, 3] as const;
-const VIBES_OPTIONS = ["cozy", "lively", "scenic", "quiet", "trendy", "family-friendly", "romantic", "casual", "upscale", "outdoors"];
-const DIETARY_OPTIONS = ["vegetarian", "vegan", "gluten-free", "halal", "kosher"];
-const ACCESSIBILITY_OPTIONS = ["wheelchair", "stepFree", "quietSpace"];
+const VIBES_OPTIONS: { value: string; label: string }[] = [
+  { value: "cozy", label: "Cozy" },
+  { value: "lively", label: "Lively" },
+  { value: "scenic", label: "Scenic" },
+  { value: "quiet", label: "Quiet" },
+  { value: "trendy", label: "Trendy" },
+  { value: "family-friendly", label: "Family-friendly" },
+  { value: "romantic", label: "Romantic" },
+  { value: "casual", label: "Casual" },
+  { value: "upscale", label: "Upscale" },
+  { value: "outdoors", label: "Outdoors" },
+];
+const DIETARY_OPTIONS: { value: string; label: string }[] = [
+  { value: "vegetarian", label: "Vegetarian" },
+  { value: "vegan", label: "Vegan" },
+  { value: "gluten-free", label: "Gluten-free" },
+  { value: "halal", label: "Halal" },
+  { value: "kosher", label: "Kosher" },
+];
+const ACCESSIBILITY_OPTIONS: { value: string; label: string }[] = [
+  { value: "wheelchair", label: "Wheelchair" },
+  { value: "quietSpace", label: "Quiet Space" },
+  { value: "audioVisualGuide", label: "Audio/Visual Guide" },
+];
 const TRAVEL_OPTIONS = [15, 30, 45, 60];
 
 export default function PreferencesScreen() {
@@ -29,7 +50,9 @@ export default function PreferencesScreen() {
   const [budget, setBudget] = useState<1|2|3>(existingPref?.budget || 2);
   const [vibes, setVibes] = useState<string[]>(existingPref?.vibes || []);
   const [dietary, setDietary] = useState<string[]>(existingPref?.dietary || []);
-  const [accessibility, setAccessibility] = useState<string[]>(existingPref?.accessibility || []);
+  const [accessibility, setAccessibility] = useState<string[]>(
+    (existingPref?.accessibility || []).filter(a => ACCESSIBILITY_OPTIONS.some(o => o.value === a))
+  );
   const [maxTravelMin, setMaxTravelMin] = useState<number>(existingPref?.maxTravelMin || 30);
 
   const toggleVibe = (vibe: string) => {
@@ -116,20 +139,20 @@ export default function PreferencesScreen() {
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Pick up to three vibes</Text>
         <View style={styles.chipRow}>
           {VIBES_OPTIONS.map(v => {
-            const sel = vibes.includes(v);
+            const sel = vibes.includes(v.value);
             return (
               <Pressable
-                key={v}
+                key={v.value}
                 style={[
                   styles.chip,
                   sel
                     ? { backgroundColor: colors.secondary }
                     : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
                 ]}
-                onPress={() => toggleVibe(v)}
+                onPress={() => toggleVibe(v.value)}
               >
                 <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
-                  {v}
+                  {v.label}
                 </Text>
               </Pressable>
             );
@@ -140,20 +163,20 @@ export default function PreferencesScreen() {
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Anything we should avoid?</Text>
         <View style={styles.chipRow}>
           {DIETARY_OPTIONS.map(d => {
-            const sel = dietary.includes(d);
+            const sel = dietary.includes(d.value);
             return (
               <Pressable
-                key={d}
+                key={d.value}
                 style={[
                   styles.chip,
                   sel
                     ? { backgroundColor: colors.secondary }
                     : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
                 ]}
-                onPress={() => toggleDietary(d)}
+                onPress={() => toggleDietary(d.value)}
               >
                 <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
-                  {d}
+                  {d.label}
                 </Text>
               </Pressable>
             );
@@ -164,20 +187,20 @@ export default function PreferencesScreen() {
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Accessibility needs</Text>
         <View style={styles.chipRow}>
           {ACCESSIBILITY_OPTIONS.map(a => {
-            const sel = accessibility.includes(a);
+            const sel = accessibility.includes(a.value);
             return (
               <Pressable
-                key={a}
+                key={a.value}
                 style={[
                   styles.chip,
                   sel
                     ? { backgroundColor: colors.secondary }
                     : { backgroundColor: colors.surfaceWarm, borderWidth: 1, borderColor: colors.border },
                 ]}
-                onPress={() => toggleAccessibility(a)}
+                onPress={() => toggleAccessibility(a.value)}
               >
                 <Text style={{ color: sel ? colors.white : colors.ink, fontFamily: Fonts.sansMedium, fontSize: 13 }}>
-                  {a}
+                  {a.label}
                 </Text>
               </Pressable>
             );

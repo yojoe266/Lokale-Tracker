@@ -62,9 +62,9 @@ function RootLayoutNav() {
       />
       <Stack.Screen
         name="outing/[id]/preferences"
-        options={{ title: "Preferences", presentation: "modal" }}
+        options={{ title: "Preferences", presentation: "modal", headerTitleAlign: "center" }}
       />
-      <Stack.Screen name="outing/[id]/plans" options={{ title: "Vote on a plan" }} />
+      <Stack.Screen name="outing/[id]/plans" options={{ title: "" }} />
       <Stack.Screen name="outing/[id]/results" options={{ title: "Results" }} />
       <Stack.Screen
         name="join"

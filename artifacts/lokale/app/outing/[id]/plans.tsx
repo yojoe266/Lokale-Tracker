@@ -225,11 +225,13 @@ const styles = StyleSheet.create({
     letterSpacing: -0.14,
     marginBottom: 8,
     fontFamily: 'DMSans_600SemiBold',
+    textAlign: 'center',
   },
   headerSubtitle: {
     fontSize: 15,
     lineHeight: 23,
     marginBottom: 24,
+    textAlign: 'center',
   },
   planCard: {
     borderRadius: 10,
