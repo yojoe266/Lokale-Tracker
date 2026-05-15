@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
+import { Confetti } from '@/components/Confetti';
 import { useOutings } from '@/contexts/OutingsContext';
 import { useColors } from '@/hooks/useColors';
 import { useRedirectIfRemoved } from '@/hooks/useRedirectIfRemoved';
@@ -16,6 +17,14 @@ export default function ResultsScreen() {
   const colors = useColors();
 
   useRedirectIfRemoved(id);
+
+  const [confettiKey, setConfettiKey] = useState(0);
+  useFocusEffect(
+    React.useCallback(() => {
+      setConfettiKey((k) => k + 1);
+      return () => {};
+    }, []),
+  );
 
   const outing = outings.find(o => o.id === id);
   const outingPlans = plans.filter(p => p.outingId === id && p.generationRound === outing?.regenerationsUsed);
@@ -141,6 +150,7 @@ export default function ResultsScreen() {
         </View>
 
       </ScrollView>
+      <Confetti key={confettiKey} trigger={confettiKey} />
     </View>
   );
 }
