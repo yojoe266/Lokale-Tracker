@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
 import { useOutings } from '@/contexts/OutingsContext';
@@ -15,7 +14,6 @@ export default function ResultsScreen() {
   const { outings, plans, votes, participants, activeParticipantId, submitSurvey, surveys, venuesByOuting } = useOutings();
   const venues = id ? (venuesByOuting[id] ?? []) : [];
   const colors = useColors();
-  const insets = useSafeAreaInsets();
 
   useRedirectIfRemoved(id);
 
@@ -64,11 +62,10 @@ export default function ResultsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 48, paddingBottom: 120 }}>
         
         <View style={styles.header}>
-          <Text style={[styles.eyebrow, { color: colors.primary }]}>The group chose</Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>Your plan.</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>The plan.</Text>
           <Text style={[styles.subtitle, { color: colors.textBody }]}>
             {voteCounts[winningPlan.id]} of {outingParticipants.length} voted for this one.
             {isTie && " It was a tie — the host's first pick decided it."}
